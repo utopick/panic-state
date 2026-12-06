@@ -34,6 +34,10 @@ test('command line options parse', () => {
   const o = B.parseArgs(['--runs', '5', '--langs', 'c,go', '--skill', '4,.02', '--set', 'rules.flood=14', '--hardcore', '--timer', 'off']);
   assert.deepStrictEqual([o.runs, o.langs, o.cps, o.err, o.set, o.hardcore, o.timer], [5, ['c', 'go'], 4, .02, ['rules.flood=14'], true, 'off']);
   assert.strictEqual(B.parseArgs(['--profiles']).chars, true);
+  const t = B.parseArgs(['--tiers', '0,1/0,1,2', '--rate', '1.2']);
+  assert.deepStrictEqual([t.tiers, t.rate], [[[0, 1], [0, 1, 2]], 1.2]);
+  const undo = B.applyOverrides(null, ['rules.odKey=.4']); // a number typed without the leading 0 is not JSON
+  assert.strictEqual(B.E.RULES.odKey, .4); undo();
 });
 
 test('a language ease override speeds up its typist and is undone', () => {

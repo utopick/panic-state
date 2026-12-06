@@ -8,23 +8,23 @@
     start: 20, max: 100, wrong: 2, clear: 12,
     flood: 12, jitterMs: 5000, jobsMs: 4000, jobsPerSec: 3, gcExtra: 10,
     cooldownMs: 6000, blocked: 4, countdownMs: 3000,
-    chain: 2, chainMax: 5, // clean functions in a row: the 2nd adds 2 more, up to 10 at the 6th
+    chain: 3, chainMax: 5, // clean functions in a row: the 2nd adds 3 more, up to 15 at the 6th
     roundMs: 99000, drawWithin: .5, // round timer (versus and boss): lower load wins, closer than this is a draw
     // Overdrive bar 0-100: what fills it, and the special it fires when full (Ctrl+Enter)
-    odMax: 100, odKey: .6, odClean: 8, odLink: 4, odLinkCap: 16, odHit: 3,
-    superHit: 25, superClear: 15, superDelay: [600, 1800], // AI waits this long (ms) after its bar fills
+    odMax: 100, odKey: .5, odClean: 8, odLink: 4, odLinkCap: 16, odHit: 3,
+    superHit: 30, superClear: 15, superDelay: [600, 1800], // AI waits this long (ms) after its bar fills
   };
   /* ease: how fast a typist gets through this language compared with plain code (default 1). It only scales AI typing
      speed in aiStep(), because a human types English faster than symbol-heavy code; human keys are never touched. */
   const LANG = {
-    python:     { label: 'Python',     clear: 12, cleanBonus: 4, indentErr: 1, ease: 1 },
-    javascript: { label: 'JavaScript', clear: 10, jitterHit: 4, ease: .95 },
-    java:       { label: 'Java',       clear: 16, flood: 9, ease: 1 },
-    go:         { label: 'Go',         clear: 11, every3: 7, ease: 1 },
+    python:     { label: 'Python',     clear: 9, cleanBonus: 4, indentErr: 1, ease: 1 },
+    javascript: { label: 'JavaScript', clear: 10, jitterHit: 6, ease: .95 },
+    java:       { label: 'Java',       clear: 17, flood: 11, ease: 1 },
+    go:         { label: 'Go',         clear: 10, every3: 7, ease: 1 },
     c:          { label: 'C',          clear: 12, flood: 16, wrong: 3, ease: .9 },
-    rust:       { label: 'Rust',       clear: 10, shield: 4, ease: .9 },
-    asm:        { label: 'x86-64 asm', clear: 18, flood: 18, odClean: 6, wrong: 4, ease: .7 },
-    prompt:     { label: 'Prompt',     clear: 9, flood: 9, ease: 1.6 },
+    rust:       { label: 'Rust',       clear: 11, shield: 5, ease: .9 },
+    asm:        { label: 'x86-64 asm', clear: 19, flood: 18, odClean: 10, wrong: 4, ease: .7 },
+    prompt:     { label: 'Prompt',     clear: 10, flood: 9, wrong: 1, ease: 1.6 },
   };
   const ease = (lang) => (LANG[lang] && LANG[lang].ease) || 1;
   const EFFECTS = {
@@ -118,7 +118,7 @@
 
   function perk(s, key) { const L = LANG[s.lang]; return s.perks && L ? L[key] : undefined; }
 
-  // Load the rival sent. Rust's perk takes 4 off the first one after a clean completion.
+  // Load the rival sent. Rust's perk takes 5 off the first one after a clean completion.
   function hostile(m, s, amount, why) {
     if (s.shield) { amount = Math.max(0, amount - LANG.rust.shield); s.shield = false; m.events.push({ type: 'shield', side: m.sides.indexOf(s) }); }
     addLoad(s, amount);
@@ -136,7 +136,7 @@
     if (s.ai) { const [a, b] = RULES.superDelay; s.ai.superAt = m.t + a + s.r() * (b - a); }
   }
 
-  /* Fire side i's special (Ctrl+Enter, or the AI when its moment comes). Only with a full bar: 25 load to the rival
+  /* Fire side i's special (Ctrl+Enter, or the AI when its moment comes). Only with a full bar: 30 load to the rival
      through hostile() (so a Rust shield still blunts it), 15 off your own load, and your own jitter and jobs end. */
   function special(m, i) {
     const s = m.sides[i], opp = opponent(m, s);

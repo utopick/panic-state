@@ -57,20 +57,20 @@ test('hardcore python indentation error adds 1 extra; tab consumes one step', ()
   E.key(m, 0, 'Tab'); assert.strictEqual(a.col, 4);
 });
 
-test('completion clears 12 then flood adds 12 (Java 9, C 16)', () => {
+test('completion clears 12 then flood adds 12 (Java 11, C 16)', () => {
   let m = match('c', 'c', ['flood']); typeFn(m, 0);
   assert.strictEqual(m.sides[0].load, 8); assert.strictEqual(m.sides[1].load, 36);
   m = match('java', 'c', ['flood']); typeFn(m, 0);
-  assert.strictEqual(m.sides[0].load, 4); assert.strictEqual(m.sides[1].load, 29);
+  assert.strictEqual(m.sides[0].load, 3); assert.strictEqual(m.sides[1].load, 31);
   m = match('python', 'c', ['flood']); typeFn(m, 0);
-  assert.strictEqual(m.sides[0].load, 4, 'clean python clears 16');
+  assert.strictEqual(m.sides[0].load, 7, 'clean python clears 13');
 });
 
 test('garbage collection clears 10 extra; go every third clean clears 7 more', () => {
   const m = match('go', 'c', ['gc']); const a = m.sides[0];
-  a.load = 90; typeFn(m, 0); assert.strictEqual(a.load, 69);
-  typeFn(m, 0); assert.strictEqual(a.load, 48);
-  typeFn(m, 0); assert.strictEqual(a.load, 20);
+  a.load = 90; typeFn(m, 0); assert.strictEqual(a.load, 70);
+  typeFn(m, 0); assert.strictEqual(a.load, 50);
+  typeFn(m, 0); assert.strictEqual(a.load, 23);
 });
 
 test('timed effects: refresh once, shared cooldown, blocked delivers 4', () => {
@@ -84,10 +84,10 @@ test('timed effects: refresh once, shared cooldown, blocked delivers 4', () => {
   E.tick(m, 5000); assert.strictEqual(b.load, 40, 'four seconds, refreshed once');
 });
 
-test('rust shield takes 4 off the next hostile increment', () => {
+test('rust shield takes 5 off the next hostile increment', () => {
   const m = match('c', 'rust', ['flood']); const b = m.sides[1];
-  typeFn(m, 1); assert.strictEqual(b.load, 10); assert.ok(b.shield);
-  typeFn(m, 0); assert.strictEqual(b.load, 22, 'C flood 16 - 4');
+  typeFn(m, 1); assert.strictEqual(b.load, 9); assert.ok(b.shield);
+  typeFn(m, 0); assert.strictEqual(b.load, 20, 'C flood 16 - 5');
 });
 
 test('double crash draws; single crash wins', () => {
@@ -116,16 +116,16 @@ test('an AI finishes real functions', () => {
   assert.strictEqual(m.result && m.result.reason, 'quota');
 });
 
-test('clean functions in a row chain: +2 per link up to +10, an error breaks it', () => {
+test('clean functions in a row chain: +3 per link up to +15, an error breaks it', () => {
   const m = match('c', 'c', ['gc']); const a = m.sides[0];
   a.load = 90; typeFn(m, 0); assert.strictEqual(a.load, 68, 'first clean gc: 12 + 10, no chain');
   const combo = () => m.events.filter((e) => e.type === 'combo').pop();
-  a.load = 90; typeFn(m, 0); assert.strictEqual(combo().bonus, 2); assert.strictEqual(a.load, 68); assert.strictEqual(m.sides[1].load, 22, 'the chain hits the rival');
+  a.load = 90; typeFn(m, 0); assert.strictEqual(combo().bonus, 3); assert.strictEqual(a.load, 68); assert.strictEqual(m.sides[1].load, 23, 'the chain hits the rival');
   for (let k = 0; k < 6; k++) typeFn(m, 0);
-  assert.strictEqual(combo().n, 8); assert.strictEqual(combo().bonus, 10, 'capped');
+  assert.strictEqual(combo().n, 8); assert.strictEqual(combo().bonus, 15, 'capped');
   E.key(m, 0, '#'); assert.strictEqual(a.cleanStreak, 0);
   const f = match('c', 'c', ['flood']); typeFn(f, 0); typeFn(f, 0);
-  assert.strictEqual(f.sides[1].load, 20 + 16 + 16 + 2, 'the 2nd clean flood carries the chain');
+  assert.strictEqual(f.sides[1].load, 20 + 16 + 16 + 3, 'the 2nd clean flood carries the chain');
 });
 
 test('round timer: the lower load wins at time, within 0.5 is a draw, crashes come first', () => {
@@ -164,18 +164,18 @@ test('overdrive: keys, clean functions, chain links (capped) and hits fill it; f
   E.tick(as, E.RULES.countdownMs); typeFn(as, 0); assert.strictEqual(s.od, 0, 'no bar in assignments');
 });
 
-test('special: only when full; 25 to the rival, 15 off yourself, clears your jitter and jobs', () => {
+test('special: only when full; 30 to the rival, 15 off yourself, clears your jitter and jobs', () => {
   const m = match('c', 'c', ['flood']); const [a, b] = m.sides;
   a.od = 99; assert.strictEqual(E.special(m, 0), false); assert.strictEqual(b.load, 20);
   a.od = 100; a.load = 50; b.load = 30;
   a.timed = { jitter: { until: m.t + 5000, start: m.t, next: m.t + 1000 } };
   assert.strictEqual(E.special(m, 0), true);
-  assert.strictEqual(b.load, 55); assert.strictEqual(a.load, 35); assert.strictEqual(a.od, 0); assert.deepStrictEqual(a.timed, {});
+  assert.strictEqual(b.load, 60); assert.strictEqual(a.load, 35); assert.strictEqual(a.od, 0); assert.deepStrictEqual(a.timed, {});
   const ev = m.events.find((e) => e.type === 'special');
-  assert.deepStrictEqual([ev.side, ev.name, ev.amount], [0, 'SPECIAL', 25]);
+  assert.deepStrictEqual([ev.side, ev.name, ev.amount], [0, 'SPECIAL', 30]);
   assert.strictEqual(E.special(m, 0), false, 'the bar is empty again');
   const r = match('c', 'rust', ['flood']); r.sides[1].shield = true; r.sides[0].od = 100;
-  E.special(r, 0); assert.strictEqual(r.sides[1].load, 20 + 25 - 4, 'a Rust shield blunts it'); assert.strictEqual(r.sides[1].shield, false);
+  E.special(r, 0); assert.strictEqual(r.sides[1].load, 20 + 30 - 5, 'a Rust shield blunts it'); assert.strictEqual(r.sides[1].shield, false);
 });
 
 test('an AI fires its special a short while after the bar fills', () => {
@@ -189,23 +189,24 @@ test('an AI fires its special a short while after the bar fills', () => {
   E.tick(m, E.RULES.superDelay[0] - 50); assert.strictEqual(b.od, 100, 'waits first');
   E.tick(m, E.RULES.superDelay[1]);
   const ev = m.events.find((e) => e.type === 'special');
-  assert.ok(ev && ev.side === 1 && ev.name === 'BLUE SCREEN OF DOOM'); assert.strictEqual(b.od, 0); assert.strictEqual(a.load, 45);
+  assert.ok(ev && ev.side === 1 && ev.name === 'BLUE SCREEN OF DOOM'); assert.strictEqual(b.od, 0); assert.strictEqual(a.load, 50);
 });
 
-test('asm: clears 18, floods for 18, a clean function adds 6 more Overdrive, a hardcore wrong key costs 4', () => {
+test('asm: clears 19, floods for 18, a clean function adds 10 more Overdrive, a hardcore wrong key costs 4', () => {
   const R = E.RULES, m = match('asm', 'c', ['flood'], { hardcore: true }); const [a, b] = m.sides;
   a.load = 50; typeFn(m, 0);
-  assert.strictEqual(a.load, 32); assert.strictEqual(b.load, 38);
-  assert.ok(Math.abs(a.od - (11 * R.odKey + R.odClean + 6)) < 1e-9, String(a.od));
-  E.key(m, 0, 'z'); assert.strictEqual(a.load, 36);
+  assert.strictEqual(a.load, 31); assert.strictEqual(b.load, 38);
+  assert.ok(Math.abs(a.od - (11 * R.odKey + R.odClean + 10)) < 1e-9, String(a.od));
+  E.key(m, 0, 'z'); assert.strictEqual(a.load, 35);
   const off = match('asm', 'c', ['flood'], { perks: false }); off.sides[0].load = 50; typeFn(off, 0);
   assert.strictEqual(off.sides[0].load, 38, 'without perks asm is plain');
 });
 
-test('prompt: clears 9 and floods for 9, with no bonus', () => {
-  const m = match('prompt', 'c', ['flood']); const [a, b] = m.sides;
+test('prompt: clears 10 and floods for 9, with no bonus; a hardcore wrong key costs 1', () => {
+  const m = match('prompt', 'c', ['flood'], { hardcore: true }); const [a, b] = m.sides;
   a.load = 50; typeFn(m, 0);
-  assert.strictEqual(a.load, 41); assert.strictEqual(b.load, 29);
+  assert.strictEqual(a.load, 40); assert.strictEqual(b.load, 29);
+  E.key(m, 0, 'z'); assert.strictEqual(a.load, 41);
 });
 
 test('ease scales AI typing speed per language, and never a human', () => {

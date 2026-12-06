@@ -18,7 +18,7 @@ Type the character under the block caret. Press Tab to cross one step of indenta
 
 Duels against a rival or a boss also have a round clock, 99 seconds by default (60 seconds or off in Settings). If nobody has crashed when it runs out, the machine with the lower load wins the round, and two loads within half a point make a draw. Assignments keep their own deadline instead.
 
-Under each load bar sits a small Overdrive bar. It fills a little with every correct key, more with each clean function and each link of a chain, and a bit whenever you take a hit, so the side that is behind catches up. When it is full it glows, and Ctrl+Enter (Cmd+Enter on a Mac, or the SUPER button on a phone) fires your character's special move, such as Mina's SUDO RM -RF or Dr. Vale's BLUE SCREEN OF DOOM. A special sends 25 load to your rival, clears 15 from your own machine and ends any jitter or jobs running on you, and then the bar starts again from empty. The computer fires its own special shortly after its bar fills.
+Under each load bar sits a small Overdrive bar. It fills a little with every correct key, more with each clean function and each link of a chain, and a bit whenever you take a hit, so the side that is behind catches up. When it is full it glows, and Ctrl+Enter (Cmd+Enter on a Mac, or the SUPER button on a phone) fires your character's special move, such as Mina's SUDO RM -RF or Dr. Vale's BLUE SCREEN OF DOOM. A special sends 30 load to your rival, clears 15 from your own machine and ends any jitter or jobs running on you, and then the bar starts again from empty. The computer fires its own special shortly after its bar fills.
 
 ## Working on it
 

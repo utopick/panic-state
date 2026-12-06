@@ -70,5 +70,5 @@ test('the simulator takes the debug menu format, AI values included', () => {
   assert.strictEqual(R.BOSS_AI.mina[0], 3.6);
   const fast = B.run({ langs: ['c', 'python'], runs: 6, rounds: 1, seed: 3, override: { versus: { cps: 6 } } });
   assert.strictEqual(fast.options.skill.cps, 6, 'the equal typist follows versus.cps');
-  assert.strictEqual(TN.VS_AI.cps, 3);
+  assert.strictEqual(TN.VS_AI.cps, 3.75);
 });

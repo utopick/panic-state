@@ -76,20 +76,22 @@
     { quota: 6, tiers: [3, 4, 5], rate: .75, cps: 2.5 },
     { quota: 6, tiers: [3, 4, 5], rate: .8, cps: 2.6, lesson: true },
   ];
+  // versus function tiers (indexes into each effect's functions, short to long) for rounds 1, 2 and 3 and later
+  const VS_TIERS = [[0, 1], [0, 1, 2], [1, 2, 3]];
   const PERK_TEXT = {
-    python: 'Python clears 4 extra load on a clean function, and in Hardcore a wrong key inside the indentation adds 1 extra load.',
-    javascript: 'JavaScript: a full Display Jitter also deals 4 load at once, but each completion clears only 10.',
-    java: 'Java clears 16 load per completion, but its Packet Flood only adds 9.',
-    go: 'Go clears 7 extra load on every third clean function in a row, but completions clear 11.',
+    python: 'Python clears 9 load, and 4 extra on a clean function, and in Hardcore a wrong key inside the indentation adds 1 extra load.',
+    javascript: 'JavaScript: a full Display Jitter also deals 6 load at once, but each completion clears only 10.',
+    java: 'Java clears 17 load per completion, but its Packet Flood only adds 11.',
+    go: 'Go clears 7 extra load on every third clean function in a row, but completions clear 10.',
     c: 'C floods hit for 16 load, and in Hardcore every wrong key costs 3.',
-    rust: 'Rust: after a clean function, the next hostile load you take is 4 smaller. Completions clear 10.',
-    asm: 'Assembly is powerful but hard. Each completion clears 18 load and its floods hit for 18, and a clean function adds 6 extra to your Overdrive bar, but in Hardcore every wrong key costs 4.',
-    prompt: 'Prompts are the weakest language on paper, since each completion clears only 9 load and their floods hit for 9 with no bonus at all. Their strength is that they are plain English, which is much faster to type than code.',
+    rust: 'Rust: after a clean function, the next hostile load you take is 5 smaller. Completions clear 11.',
+    asm: 'Assembly is powerful but hard. Each completion clears 19 load and its floods hit for 18, and a clean function adds 10 extra to your Overdrive bar, but in Hardcore every wrong key costs 4.',
+    prompt: 'Prompts are the weakest language on paper, since each completion clears only 10 load and their floods hit for 9 with no bonus at all. Their strength is that they are plain English, which is much faster to type than code, and in Hardcore a typo costs only 1 load.',
     mixed: 'Every language keeps its own perk. Watch the label of the next function to know which one is coming.',
   };
   const PRESSURE = { relaxed: { vs: .6, as: .7, label: 'Relaxed' }, standard: { vs: 1, as: 1, label: 'Standard' }, design: { vs: 3, as: 2, label: 'Design draft' } };
   const SKILL = { easy: { m: .75, label: 'Easy' }, normal: { m: 1, label: 'Normal' }, hard: { m: 1.25, label: 'Hard' } };
 
-  const api = { CHARS, ROSTER, ALTS, LANGS, CAMPAIGN_LANGS, LNAME, look, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL };
+  const api = { CHARS, ROSTER, ALTS, LANGS, CAMPAIGN_LANGS, LNAME, look, CHAPTERS, BOSS_AI, LEVELS, VS_TIERS, PERK_TEXT, PRESSURE, SKILL };
   if (typeof module === 'object' && module.exports) module.exports = api; else (root.PS = root.PS || {}).roster = api;
 })(typeof window !== 'undefined' ? window : globalThis);

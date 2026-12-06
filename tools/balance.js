@@ -30,14 +30,14 @@ function playablePacks() {
 const applyOverrides = (json, sets) => T.apply({ E, R }, json, sets);
 
 /* ---------- one round and one match ---------- */
-const TIERS = [[0, 1, 2], [1, 2, 3, 4], [2, 3, 4, 5]]; // as js/ui/match.js beginRound() for versus
 
-function newAcc() { return { rounds: 0, ms: 0, functions: 0, clean: 0, sent: 0, blocked: 0, peak: 0, chainSum: 0, chains: 0, chainMax: 0, specials: 0, timeouts: 0 }; }
+function newAcc() { return { rounds: 0, ms: 0, functions: 0, clean: 0, sent: 0, blocked: 0, peak: 0, chainSum: 0, chains: 0, chain2: 0, chainMax: 0, specials: 0, timeouts: 0 }; }
 
 function playRound(cfg, packs, o, seed, round) {
-  const tiers = TIERS[Math.min(round, 3) - 1];
+  const T_ = o.tiers || R.VS_TIERS, tiers = T_[Math.min(round, T_.length) - 1]; // as js/ui/match.js beginRound() for versus
   const sides = cfg.map((c, i) => E.makeSide({ char: c.char, langs: [c.lang], packs, ai: Object.assign({}, c.ai),
-    special: (R.CHARS[c.char] || {}).special, seed: seed + i * 7919, tiers, hardcore: o.hardcore }));
+    special: (R.CHARS[c.char] || {}).special, seed: seed + i * 7919, tiers, hardcore: o.hardcore,
+    phase: (R.CHARS[c.char] || {}).phase || null })); // HALCYON's assembly phase, as js/ui/match.js gives every AI side
   const m = E.makeMatch({ mode: 'versus', sides, rate: o.rate, timeMs: o.timeMs }); // timeMs is ignored by an engine without a timer
   const run = sides.map(() => ({ chain: 0, specials: 0 }));
   const capMs = (o.timeMs || 600000) + E.RULES.countdownMs + 5000; // guard for an engine without a timer
@@ -66,7 +66,7 @@ function playMatch(a, b, packs, o, seed) {
       const A = accs[i], st = s.stats;
       A.rounds++; A.ms += r.ms; A.functions += st.functions; A.clean += st.clean; A.blocked += st.blocked; A.peak += st.peak;
       A.sent += ['flood', 'jitter', 'jobs'].reduce((n, e) => n + (st.sent[e] || 0), 0);
-      if (s.chain) { A.chainSum += s.chain; A.chains++; } A.chainMax = Math.max(A.chainMax, s.chain);
+      if (s.chain) { A.chainSum += s.chain; A.chains++; } if (s.chain >= 2) A.chain2++; A.chainMax = Math.max(A.chainMax, s.chain);
       A.specials += s.specials; if (r.result.reason === 'time') A.timeouts++;
     });
   }
@@ -99,7 +99,7 @@ function run(opts) {
   const o = Object.assign({ runs: 100, rounds: 3, seed: 1, dt: 50, rhythm: 'steady', pressure: 'standard', timer: 99 }, opts);
   const pr = R.PRESSURE[o.pressure];
   if (!pr) throw new Error(`unknown pressure ${o.pressure} (${Object.keys(R.PRESSURE).join('|')})`);
-  o.rate = pr.vs; o.timeMs = o.timer === 'off' || !o.timer ? null : o.timer * 1000;
+  o.rate = o.rate != null ? o.rate : pr.vs; o.timeMs = o.timer === 'off' || !o.timer ? null : o.timer * 1000;
   const restore = applyOverrides(o.override, o.set);
   if (o.cps == null) o.cps = T.VS_AI.cps; // the equal typist is the Normal versus rival, overrides included
   if (o.err == null) o.err = T.VS_AI.err;
@@ -129,12 +129,12 @@ function run(opts) {
       return { id, lang: ents[i].lang, winRate: +(100 * w / g).toFixed(1), draws: draws[i], matches: g,
         roundS: +(A.ms / rd / 1000).toFixed(1), functions: +(A.functions / rd).toFixed(1), cleanPct: +(100 * A.clean / (A.functions || 1)).toFixed(1),
         sent: +(A.sent / rd).toFixed(1), blocked: +(A.blocked / rd).toFixed(2), peak: +(A.peak / rd).toFixed(1),
-        chainAvg: +(A.chainSum / (A.chains || 1)).toFixed(1), chainMax: A.chainMax, specials: +(A.specials / rd).toFixed(2), timeoutPct: +(100 * A.timeouts / rd).toFixed(1) };
+        chainAvg: +(A.chainSum / (A.chains || 1)).toFixed(1), chain2Pct: +(100 * A.chain2 / rd).toFixed(1), chainMax: A.chainMax, specials: +(A.specials / rd).toFixed(2), timeoutPct: +(100 * A.timeouts / rd).toFixed(1) };
     });
     const ranked = per.slice().sort((a, b) => b.winRate - a.winRate);
     const equal = !o.profiles;
     ranked.forEach((p) => { p.flag = equal && (p.winRate < 40 || p.winRate > 60); });
-    return { options: { runs: o.runs, rounds: o.rounds, seed: o.seed, pressure: o.pressure, hardcore: !!o.hardcore, timer: o.timer, dt: o.dt,
+    return { options: { runs: o.runs, rounds: o.rounds, seed: o.seed, pressure: o.pressure, rate: o.rate, hardcore: !!o.hardcore, timer: o.timer, dt: o.dt, tiers: o.tiers || R.VS_TIERS,
       skill: o.profiles ? 'profiles' : { cps: o.cps, err: o.err, rhythm: o.rhythm }, override: o.override || null, set: o.set || [] },
       engine: { timer: 'roundMs' in E.RULES, specials: typeof E.special === 'function', perks: Object.keys(E.LANG) },
       ids, matrix, per, ranked, summary: dominates(ranked, matrix, ids, equal), matches, seconds: +secs.toFixed(2), perSecond: Math.round(matches / secs) };
@@ -159,14 +159,14 @@ function table(head, rows) {
 function text(r) {
   const o = r.options, sk = typeof o.skill === 'string' ? o.skill : `cps ${o.skill.cps}, err ${o.skill.err}, ${o.skill.rhythm}`;
   const out = [];
-  out.push(`Panic State balance: ${r.matches} matches (${o.runs} per pairing, best of ${o.rounds}), seed ${o.seed}, pressure ${o.pressure}${o.hardcore ? ', hardcore' : ''}, timer ${o.timer || 'off'}, skill ${sk}`);
+  out.push(`Panic State balance: ${r.matches} matches (${o.runs} per pairing, best of ${o.rounds}), seed ${o.seed}, pressure ${o.pressure}${o.rate != null ? ` (rate ${o.rate})` : ''}${o.hardcore ? ', hardcore' : ''}, timer ${o.timer || 'off'}, skill ${sk}`);
   if (o.set.length || o.override) out.push(`overrides: ${[o.override ? JSON.stringify(o.override) : '', ...o.set].filter(Boolean).join(' ')}`);
   out.push(`engine: round timer ${r.engine.timer ? 'yes' : 'no'}, specials ${r.engine.specials ? 'yes' : 'no'}, perks for ${r.engine.perks.join(' ')}`, '');
   out.push('Win rate, row beats column (%)');
   out.push(table(['', ...r.ids], r.ids.map((id, i) => [id, ...r.matrix[i].map((v) => (v == null ? '--' : v.toFixed(1)))])), '');
   out.push('Per entrant, averages per round');
-  out.push(table(['', 'win%', 'round s', 'fns', 'clean%', 'sent', 'blocked', 'peak', 'chain', 'max', 'specials', 'timeout%', ''],
-    r.ranked.map((p) => [p.id, p.winRate.toFixed(1), p.roundS, p.functions, p.cleanPct, p.sent, p.blocked, p.peak, p.chainAvg, p.chainMax, p.specials, p.timeoutPct, p.flag ? '<- outside 40-60' : ''])), '');
+  out.push(table(['', 'win%', 'round s', 'fns', 'clean%', 'sent', 'blocked', 'peak', 'chain', 'chain2%', 'max', 'specials', 'timeout%', ''],
+    r.ranked.map((p) => [p.id, p.winRate.toFixed(1), p.roundS, p.functions, p.cleanPct, p.sent, p.blocked, p.peak, p.chainAvg, p.chain2Pct, p.chainMax, p.specials, p.timeoutPct, p.flag ? '<- outside 40-60' : ''])), '');
   out.push(r.summary);
   out.push(`${r.matches} matches in ${r.seconds} s, ${r.perSecond} matches per second (${r.perSecond * 60} per minute).`);
   return out.join('\n');
@@ -188,6 +188,8 @@ function parseArgs(argv) {
       case '--pressure': o.pressure = v(); break;
       case '--hardcore': o.hardcore = true; break;
       case '--timer': { const t = v(); o.timer = t === 'off' ? 'off' : +t; break; }
+      case '--rate': o.rate = +v(); break; // passive load per second, instead of the pressure's
+      case '--tiers': o.tiers = v().split('/').map((t) => list(t).map(Number)); break; // 0,1,2/1,2,3/2,3,4: round 1/2/3
       case '--seed': o.seed = +v(); break;
       case '--dt': o.dt = +v(); break;
       case '--json': o.json = true; break;

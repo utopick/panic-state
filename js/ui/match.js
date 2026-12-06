@@ -6,7 +6,7 @@
   const PS = window.PS;
   PS.ui.match = function (app) {
     const { $, $$, esc, coarse, show, modal, closeModal, modalOpen } = app.dom, dom = app.dom;
-    const { E, PACKS, S, P } = app, { look, CHARS, CAMPAIGN_LANGS, LNAME, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL } = app.R;
+    const { E, PACKS, S, P } = app, { look, CHARS, CAMPAIGN_LANGS, LNAME, CHAPTERS, BOSS_AI, LEVELS, VS_TIERS, PERK_TEXT, PRESSURE, SKILL } = app.R;
     const { audio, art, storage } = app.ports, FX = app.ports.fx, reduced = app.reduced;
 
     /* ---------- game state ---------- */
@@ -70,7 +70,7 @@
     function beginRound() {
       const seed = G.kind === 'level' ? levelSeed(G.chapter, G.level) + G.round : (Math.random() * 1e9) | 0;
       const auto = S.autoIndent === 'on';
-      if (!G.assign) G.tiers = G.kind === 'level' ? [1, 2, 3, 4, 5] : [[0, 1, 2], [1, 2, 3, 4], [2, 3, 4, 5]][Math.min(G.round, 3) - 1];
+      if (!G.assign) G.tiers = G.kind === 'level' ? [1, 2, 3, 4, 5] : VS_TIERS[Math.min(G.round, VS_TIERS.length) - 1];
       const sides = G.cfg.map((c, i) => E.makeSide({ char: c.char, langs: c.langs, packs: PACKS, ai: c.ai ? Object.assign({}, c.ai) : null,
         special: CHARS[c.char].special, autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, hardcore: S.mistakes === 'hardcore', effects: G.effects, phase: c.ai ? CHARS[c.char].phase : null, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
       const mode = G.assign ? 'assignment' : G.kind === 'level' ? 'boss' : 'versus';

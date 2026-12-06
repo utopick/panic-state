@@ -1,0 +1,13 @@
+{
+  "rules": { "chain": 3, "odKey": 0.5, "superHit": 30 },
+  "lang": {
+    "python": { "clear": 9 },
+    "javascript": { "jitterHit": 6 },
+    "java": { "clear": 17, "flood": 11 },
+    "go": { "clear": 10 },
+    "rust": { "clear": 11, "shield": 5 },
+    "asm": { "clear": 19, "odClean": 10 },
+    "prompt": { "clear": 10, "wrong": 1 }
+  },
+  "versus": { "cps": 3.75, "err": 0.015 }
+}

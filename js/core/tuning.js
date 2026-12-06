@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   // The versus rival on Normal, before the skill multiplier (js/ui/match.js and tools/balance.js read it from here).
-  const VS_AI = { cps: 3.0, err: .035 };
+  const VS_AI = { cps: 3.75, err: .015 };
   const RHYTHMS = ['steady', 'bursts', 'uneven'];
   const BOSS_F = ['cps', 'err', 'rhythm'];
 
@@ -54,7 +54,8 @@
     for (const [k, v] of Object.entries(obj)) if (isObj(v)) leaves(v, keys.concat(k), out); else out.push([keys.concat(k), v]);
     return out;
   }
-  const parseValue = (v) => { try { return JSON.parse(v); } catch { return v; } };
+  // numbers as people type them (.4 is not JSON), then JSON, else the plain string (a rhythm name)
+  const parseValue = (v) => { if (v.trim() !== '' && Number.isFinite(+v)) return +v; try { return JSON.parse(v); } catch { return v; } };
 
   /* Writes a tuning object and/or 'a.b.c=value' strings into the live tables. Returns a function that undoes it all.
      It does not check values (validate() does): the simulator may try anything. */
