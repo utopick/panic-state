@@ -1,0 +1,20 @@
+// node --test tests/   (assets/audio/audio.json parses and only names songs and effects the game knows)
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+global.window = global;
+require('../js/adapters/audio.js');
+const root = path.join(__dirname, '..');
+
+test('the audio manifest parses and every name in it is a known song or effect', () => {
+  const names = window.PS.adapters.audio({ music: 50, sfx: 70 }).names;
+  assert.deepStrictEqual(names.music, ['menu', 'battle', 'boss']);
+  const m = JSON.parse(fs.readFileSync(path.join(root, 'assets/audio/audio.json'), 'utf8'));
+  assert.deepStrictEqual(Object.keys(m).sort(), ['music', 'sfx']);
+  for (const kind of ['music', 'sfx']) for (const [name, e] of Object.entries(m[kind])) {
+    assert.ok(names[kind].includes(name), `${kind} "${name}" is not a name the game plays`);
+    const file = typeof e === 'string' ? e : e.file;
+    assert.ok(fs.existsSync(path.join(root, 'assets/audio', file)), `${kind} "${name}": ${file} is missing`);
+  }
+});

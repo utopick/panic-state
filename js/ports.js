@@ -26,6 +26,8 @@
    *   to call: unknown ones are silent.
    * @property {number} tension  Write-only, 0 to 1 (the player's load); the battle music grows with it.
    * @property {AudioContext|undefined} ctx  Read-only, for the end-to-end test.
+   * @property {{music: string[], sfx: string[]}} names  Every song and effect name; assets/audio/audio.json may give
+   *   any of them a recorded file, and the rest stay synthesized.
    */
 
   /**

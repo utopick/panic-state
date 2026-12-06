@@ -14,7 +14,7 @@ flowchart LR
   end
   subgraph adapters["js/adapters"]
     storage["storage.js<br>localStorage"]
-    audio["audio.js<br>WebAudio"]
+    audio["audio.js<br>WebAudio, assets/audio"]
     art["art.js<br>assets/"]
     fx["fx.js<br>canvas"]
   end
@@ -72,7 +72,7 @@ The screens in `js/ui/` each export a function that takes the app object and ret
 - A change to a menu goes in its file in `js/ui/` and its look in `css/menus.css`.
 - A change to the match screen goes in `js/ui/match.js` and `css/match.css`, and a new hit effect in `js/adapters/fx.js` and `css/fx.css`.
 - Saved data goes through `js/adapters/storage.js`. Anything read back from storage is vetted there, so old saves keep loading.
-- A sound or song goes in `js/adapters/audio.js`.
+- A synthesized sound or song goes in `js/adapters/audio.js`, and a recorded one only needs a file and a line in `assets/audio/audio.json` (see `docs/AUDIO.md`).
 - A new kind of outside dependency gets a port in `js/ports.js`, an adapter in `js/adapters/`, and a line in `js/app.js`.
 
 After adding, moving or renaming a file, run `tools/build-sw.sh` so the offline cache lists it.

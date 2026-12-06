@@ -4,7 +4,9 @@
    There are three songs: 'menu' is slow and moody in E phrygian, 'battle' is a driving arcade loop in B flat minor and
    'boss' is heavier and faster in D harmonic minor, with diminished chords.
    PS.adapters.audio(settings) returns { init, vol, fx, music(name|false), tension, ctx }. Each sound effect is a call
-   such as fx.hit() or fx.combo(n). Setting `tension` (0 to 1, the player's load) opens the filter, adds 16th hats, doubles the arpeggio an octave up and brings in the pad. */
+   such as fx.hit() or fx.combo(n). Setting `tension` (0 to 1, the player's load) opens the filter, adds 16th hats, doubles the arpeggio an octave up and brings in the pad.
+   Recorded files can replace any song or effect: assets/audio/audio.json maps names to files (docs/AUDIO.md), and a name
+   with a file plays the file, otherwise the synth. `names` lists every song and effect name the manifest may use. */
 (function () {
   'use strict';
   const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -68,6 +70,20 @@
   (window.PS = window.PS || {}).adapters = window.PS.adapters || {};
   window.PS.adapters.audio = function (S) {
     let ctx, master, comp, sfx, bus, mus, verb, echo, tone, PW, timer = null, song = null, next = 0, step = 0, tension = 0, cur = false;
+    let musFile, track = null; // recorded music: its own gain (tension's filter is for the synth only) and the playing source
+
+    /* ---- recorded files from assets/audio/audio.json; an absent or broken manifest means synth only ---- */
+    const FILES = { music: {}, sfx: {} }, bufs = {}, ready = {};
+    const manifest = typeof document === 'undefined' ? Promise.resolve() : fetch('assets/audio/audio.json').then((r) => (r.ok ? r.json() : {})).then((m) => {
+      for (const kind of ['music', 'sfx']) for (const [name, e] of Object.entries((m && m[kind]) || {})) {
+        const entry = typeof e === 'string' ? { file: e } : e;
+        if (names[kind].includes(name) && entry && typeof entry.file === 'string') FILES[kind][name] = entry;
+      }
+    }).catch(() => {});
+    // Decodes a file once; resolves to null if it cannot be fetched or decoded, so the synth takes over.
+    const load = (entry) => (bufs[entry.file] = bufs[entry.file] || fetch('assets/audio/' + entry.file)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((b) => ctx.decodeAudioData(b)).then((b) => (ready[entry.file] = b)).catch(() => null));
 
     function init() {
       if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -86,8 +102,10 @@
       echo = ctx.createDelay(1); const fb = ctx.createGain(), lp = ctx.createBiquadFilter(), eg = ctx.createGain();
       fb.gain.value = .38; lp.type = 'lowpass'; lp.frequency.value = 2000; eg.gain.value = .4;
       echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(eg); eg.connect(mus);
+      musFile = ctx.createGain(); musFile.connect(master);
       vol();
       if (cur) music(cur);
+      manifest.then(() => Object.values(FILES.sfx).forEach(load)); // decode the effects early so the first one is not late
     }
     function pulse(d) { // band-limited pulse with duty d, from its Fourier series
       const N = 48, re = new Float32Array(N), im = new Float32Array(N);
@@ -99,7 +117,7 @@
       for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4); }
       return b;
     }
-    function vol() { if (!ctx) return; sfx.gain.value = S.sfx / 100 * .6; mus.gain.value = S.music / 100 * .5; }
+    function vol() { if (!ctx) return; sfx.gain.value = S.sfx / 100 * .6; mus.gain.value = musFile.gain.value = S.music / 100 * .5; }
 
     /* ---- voices ---- */
     function env(g, t, a, peak, d, sus, rel, end) {
@@ -189,6 +207,24 @@
     function music(name) {
       cur = name;
       init(); if (!ctx) return;
+      manifest.then(() => cur === name && play(name));
+    }
+    function play(name) {
+      const entry = FILES.music[name];
+      if (track && track.name === name) return;
+      if (track) { track.src.stop(); track = null; }
+      if (entry) {
+        clearInterval(timer); timer = null; song = null;
+        load(entry).then((b) => {
+          if (cur !== name || (track && track.name === name)) return;
+          if (!b) { delete FILES.music[name]; return play(name); } // the file is missing or broken: use the synth
+          const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
+          if (entry.loopStart >= 0) src.loopStart = entry.loopStart;
+          if (entry.loopEnd > 0) src.loopEnd = entry.loopEnd;
+          src.connect(musFile); src.start(); track = { name, src };
+        });
+        return;
+      }
       if (song === SONGS[name] && timer) return;
       clearInterval(timer); timer = null; song = null;
       if (!name || !SONGS[name]) return;
@@ -227,8 +263,17 @@
         blip(hz(base + 24), .18, 'square', .06, (c - 1) * .045);
       },
     };
-    const fx = new Proxy(FX, { get: (o, k) => (...a) => { if (ctx && ctx.state === 'suspended') ctx.resume(); (o[k] || (() => {}))(...a); } });
+    // A recorded effect plays once decoded (until then the synth stands in); combo rises a little with the chain.
+    function file(k, a) {
+      const entry = FILES.sfx[k], b = entry && ctx && ready[entry.file];
+      if (!b) { if (entry && ctx) load(entry); return false; }
+      const src = ctx.createBufferSource(); src.buffer = b;
+      if (k === 'combo') src.playbackRate.value = 1 + (Math.min(Math.max(a[0] || 2, 2), 6) - 2) * .06;
+      src.connect(sfx); src.start(); return true;
+    }
+    const fx = new Proxy(FX, { get: (o, k) => (...a) => { if (ctx && ctx.state === 'suspended') ctx.resume(); if (!file(k, a)) (o[k] || (() => {}))(...a); } });
+    const names = { music: Object.keys(SONGS), sfx: Object.keys(FX) };
 
-    return { init, vol, fx, music, set tension(v) { tension = v; }, get ctx() { return ctx; } };
+    return { init, vol, fx, music, names, set tension(v) { tension = v; }, get ctx() { return ctx; } };
   };
 })();
