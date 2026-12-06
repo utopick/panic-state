@@ -1,5 +1,5 @@
-window.PACKS = window.PACKS || {};
-PACKS.rust = {
+var PS = window.PS = window.PS || {}; PS.PACKS = PS.PACKS || {};
+PS.PACKS.rust = {
   lang: "rust", label: "Rust", indent: 4,
   functions: [
     {

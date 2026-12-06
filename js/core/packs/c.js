@@ -1,5 +1,5 @@
-window.PACKS = window.PACKS || {};
-PACKS.c = {
+var PS = window.PS = window.PS || {}; PS.PACKS = PS.PACKS || {};
+PS.PACKS.c = {
     lang: "c", label: "C", indent: 4,
     functions: [
         {

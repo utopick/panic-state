@@ -2,8 +2,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
 global.window = global;
-for (const l of ['python', 'javascript', 'java', 'go', 'c', 'rust']) require(`../js/packs/${l}.js`);
-const E = require('../js/engine.js');
+for (const l of ['python', 'javascript', 'java', 'go', 'c', 'rust']) require(`../js/core/packs/${l}.js`);
+const E = require('../js/core/engine.js');
 
 const tiny = (lang, indent = 4) => ({
   lang, indent, functions: ['flood', 'jitter', 'jobs', 'gc'].map((effect) => ({
@@ -25,7 +25,7 @@ const typeFnRaw = (m, i) => { for (const c of 'def f():') E.key(m, i, c); E.key(
 const typeFn = typeFnRaw;
 
 test('every pack is well formed', () => {
-  for (const [k, p] of Object.entries(window.PACKS)) {
+  for (const [k, p] of Object.entries(window.PS.PACKS)) {
     const g = E.byEffect(p);
     for (const e of ['flood', 'jitter', 'jobs', 'gc']) assert.ok(g[e].length >= 3, `${k} ${e}`);
     for (const f of p.functions) for (const l of f.lines) {
@@ -110,7 +110,7 @@ test('assignment: completion on the last tick counts; deadline otherwise', () =>
 });
 
 test('an AI finishes real functions', () => {
-  const s = E.makeSide({ char: 'vale', langs: ['python'], packs: window.PACKS, ai: { cps: 8, err: 0.05, rhythm: 'bursts' }, seed: 9 });
+  const s = E.makeSide({ char: 'vale', langs: ['python'], packs: window.PS.PACKS, ai: { cps: 8, err: 0.05, rhythm: 'bursts' }, seed: 9 });
   const m = E.makeMatch({ mode: 'assignment', sides: [s], rate: 0, assign: { quota: 3, timeMs: null } });
   for (let i = 0; i < 4000 && !m.result; i++) E.tick(m, 50);
   assert.strictEqual(m.result && m.result.reason, 'quota');

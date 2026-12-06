@@ -10,7 +10,10 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/menus.css">
+<link rel="stylesheet" href="css/match.css">
+<link rel="stylesheet" href="css/fx.css">
 </head>
 <body>
 <div id="app">
@@ -18,7 +21,7 @@
  <!-- TITLE -->
  <section class="screen" id="s-title" data-bg="arcade">
   <div class="title-wrap">
-   <img class="logo" src="assets/menu/logo.png" alt="Panic State">
+   <img class="logo" alt="Panic State">
    <nav class="menu" aria-label="Main menu">
     <button class="btn" data-go="campaign" data-key="c">Campaign</button>
     <button class="btn" data-go="versus" data-key="v">Versus</button>
@@ -107,15 +110,26 @@
  <div class="veil" id="veil" hidden><div class="frame modal" id="modal" role="dialog" aria-modal="true"></div></div>
  <div class="toast" id="toast" hidden></div>
 </div>
-<script src="js/packs/python.js"></script>
-<script src="js/packs/javascript.js"></script>
-<script src="js/packs/java.js"></script>
-<script src="js/packs/go.js"></script>
-<script src="js/packs/c.js"></script>
-<script src="js/packs/rust.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/fx.js"></script>
-<script src="js/game.js"></script>
+<!-- load order: core, ports, adapters, ui, then app.js wires them (docs/ARCHITECTURE.md) -->
+<script src="js/core/packs/python.js"></script>
+<script src="js/core/packs/javascript.js"></script>
+<script src="js/core/packs/java.js"></script>
+<script src="js/core/packs/go.js"></script>
+<script src="js/core/packs/c.js"></script>
+<script src="js/core/packs/rust.js"></script>
+<script src="js/core/engine.js"></script>
+<script src="js/core/roster.js"></script>
+<script src="js/ports.js"></script>
+<script src="js/adapters/storage.js"></script>
+<script src="js/adapters/audio.js"></script>
+<script src="js/adapters/art.js"></script>
+<script src="js/adapters/fx.js"></script>
+<script src="js/ui/dom.js"></script>
+<script src="js/ui/title.js"></script>
+<script src="js/ui/versus.js"></script>
+<script src="js/ui/campaign.js"></script>
+<script src="js/ui/settings.js"></script>
+<script src="js/ui/match.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

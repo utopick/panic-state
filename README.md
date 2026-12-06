@@ -18,15 +18,9 @@ Type the character under the block caret. Press Tab to cross one step of indenta
 
 ## Working on it
 
-The game is plain HTML, CSS and JavaScript with no build step and no dependencies.
+The game is plain HTML, CSS and JavaScript with no build step and no dependencies. The rules live in `js/core/` and never touch the page, the screens live in `js/ui/`, and the screens reach saved data, sound, pictures and effects only through the ports in `js/ports.js`, which `js/app.js` fills with the adapters in `js/adapters/`. `docs/ARCHITECTURE.md` explains the layout and where each kind of change goes, and `docs/ART.md` explains the art: one folder per character in `assets/characters/`, the size of every picture, the sprite sheet, and how to replace a character or add a new one. The plans for later are in `docs/ROADMAP.md`.
 
-- `index.html` and `css/style.css` hold the screens.
-- `js/engine.js` holds the rules (load, effects, cooldowns, language perks, AI typists) and does not touch the page.
-- `js/game.js` holds the menus, campaign, input, drawing and sound.
-- `js/packs/*.js` hold the functions you type, 16 per language.
-- `assets/` holds the art, compressed from the production atlas.
-
-To try it locally, serve the folder (`python3 -m http.server 8091`) and open http://127.0.0.1:8091/. To test, run `node --test tests/` for the rules, and `python tests/e2e.py` (Selenium and Chrome) for a full run through the menus, a versus round, an assignment, a boss and the phone layout. After you add or change files, run `tools/build-sw.sh` so the offline cache lists them.
+To try it locally, serve the folder (`python3 -m http.server 8091`) and open http://127.0.0.1:8091/. To test, run `node --test tests/` for the rules and the art paths, and `python tests/e2e.py` (Selenium and Chrome) for a full run through the menus, a versus round, an assignment, a boss and the phone layout. After you add or change files, run `tools/build-sw.sh` so the offline cache lists them.
 
 The balance values follow the design draft. Because those starting values end rounds very quickly, the default "Standard" pressure uses a slower passive load, and the "Design draft" setting restores the original 3 load per second.
 

@@ -1,5 +1,5 @@
-window.PACKS = window.PACKS || {};
-PACKS.python = {
+var PS = window.PS = window.PS || {}; PS.PACKS = PS.PACKS || {};
+PS.PACKS.python = {
     lang: "python", label: "Python", indent: 4,
     functions: [
         {

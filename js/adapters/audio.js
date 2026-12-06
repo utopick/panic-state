@@ -3,7 +3,7 @@
    detuned saw pad underneath and a little bit-crush grit on the chip voices.
    There are three songs: 'menu' is slow and moody in E phrygian, 'battle' is a driving arcade loop in B flat minor and
    'boss' is heavier and faster in D harmonic minor, with diminished chords.
-   PanicAudio(settings) returns { init, vol, fx, music(name|false), tension, ctx }. Each sound effect is a call
+   PS.adapters.audio(settings) returns { init, vol, fx, music(name|false), tension, ctx }. Each sound effect is a call
    such as fx.hit() or fx.combo(n). Setting `tension` (0 to 1, the player's load) opens the filter, adds 16th hats, doubles the arpeggio an octave up and brings in the pad. */
 (function () {
   'use strict';
@@ -65,7 +65,8 @@
   const CHORD = { m: [0, 3, 7], M: [0, 4, 7], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], dim: [0, 3, 6], dim7: [0, 3, 6, 9], aug: [0, 4, 8], '7': [0, 4, 7, 10] };
   const BASS = { r: 0, o: 12, f: 7 };
 
-  window.PanicAudio = function (S) {
+  (window.PS = window.PS || {}).adapters = window.PS.adapters || {};
+  window.PS.adapters.audio = function (S) {
     let ctx, master, comp, sfx, bus, mus, verb, echo, tone, PW, timer = null, song = null, next = 0, step = 0, tension = 0, cur = false;
 
     function init() {

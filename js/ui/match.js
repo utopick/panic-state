@@ -1,0 +1,459 @@
+/* Panic State match view: starting versus rounds, assignments and boss duels, the two panes (code, plate, sprite,
+   badges, brief), the load meters, effect cues, the game loop, keyboard input, pause and the results.
+   The rules are in js/core/engine.js; this file only drives them and draws what they report. */
+(function () {
+  'use strict';
+  const PS = window.PS;
+  PS.ui.match = function (app) {
+    const { $, $$, esc, coarse, show, modal, closeModal, modalOpen } = app.dom, dom = app.dom;
+    const { E, PACKS, S, P } = app, { look, CHARS, LANGS, LNAME, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL } = app.R;
+    const { audio, art, storage } = app.ports, FX = app.ports.fx, reduced = app.reduced;
+
+    /* ---------- game state ---------- */
+    let G = null; // { kind:'versus'|'level', m, wins:[0,0], round, chapter, level, sides cfg, anim:[..] }
+    const panes = $$('.pane'), meters = $$('.meter');
+    const doneOf = (ch) => app.campaign.doneOf(ch), saveP = app.saveP;
+
+    function sideCfg(char, outfit, langs, extra) { return Object.assign({ char, outfit, langs, look: look(char, outfit) }, extra); }
+
+    function startVersus() {
+      const sk = SKILL[S.skill].m, rival = P.vs.p[1], c = CHARS[rival];
+      G = { kind: 'versus', wins: [0, 0], round: 1, rate: PRESSURE[S.pressure].vs,
+        cfg: [sideCfg(P.vs.p[0], P.vs.o[0], [P.vs.l[0]], {}),
+          sideCfg(rival, P.vs.o[1], [P.vs.l[1]], { ai: { cps: 3.0 * sk, err: .035 / sk, rhythm: c.rhythm || 'steady' } })] };
+      beginRound();
+    }
+
+    function levelSeed(ci, n) { return E.hash(CHAPTERS[ci].id + ':' + n); }
+    function startLevel(ci, n) {
+      const ch = CHAPTERS[ci], mixed = ch.lang === 'mixed';
+      const order = mixed ? shuffle(LANGS.slice(), E.rng(levelSeed(ci, n))) : [ch.lang];
+      const player = sideCfg(P.char, P.outfit, order, {});
+      G = { kind: 'level', chapter: ci, level: n, wins: [0, 0], round: 1, last: performance.now() };
+      if (n === 10) {
+        const [cps, err, rhythm] = BOSS_AI[ch.boss], sk = SKILL[S.skill].m;
+        const bossLangs = mixed ? shuffle(LANGS.slice(), E.rng(levelSeed(ci, 11))) : [ch.lang];
+        G.rate = PRESSURE[S.pressure].vs;
+        G.cfg = [player, sideCfg(ch.boss, 'original', bossLangs, { ai: { cps: cps * sk * (1 + ci * .02), err: err / sk, rhythm } })];
+        const intro = () => dialogue(ch.boss, ch.bossLine, () => (n === 10 && !P.seenPerk?.[ch.id] ? lesson(ch, beginRound) : beginRound()));
+        intro();
+      } else {
+        const L = LEVELS[n];
+        const pack = mixed ? null : E.byEffect(PACKS[ch.lang]);
+        const avg = (lang) => { const g = E.byEffect(PACKS[lang]); let s = 0, k = 0; for (const e of E.OFFENSIVE) for (const t of L.tiers) { s += E.cost(g[e][Math.min(t, g[e].length - 1)]); k++; } return s / k; };
+        const cost = mixed ? order.reduce((a, l) => a + avg(l), 0) / order.length : avg(ch.lang);
+        void pack;
+        const cps = L.cps * (1 + ci * .03);
+        const timeMs = L.practice ? null : Math.round(((L.quota * cost) / cps + 12) / 5) * 5000;
+        const pr = PRESSURE[S.pressure];
+        const rate = S.pressure === 'design' && !L.practice ? pr.as : L.rate * pr.as * (1 + ci * .04);
+        G.rate = rate; G.assign = { quota: L.quota, timeMs }; G.tiers = L.tiers; G.perks = !!L.lesson;
+        G.effects = shuffle(['flood', 'jitter', 'jobs', 'flood', 'gc', 'jitter', 'jobs', 'gc'], E.rng(levelSeed(ci, n)));
+        G.cfg = [player];
+        const go = () => (L.lesson ? lesson(ch, beginRound) : beginRound());
+        if (n === 1) dialogue(ch.id === 'rogue' ? 'halcyon' : ch.boss, ch.intro + (L.practice ? ' This first one is untimed practice.' : ''), go); else go();
+      }
+    }
+    function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    function dialogue(who, text, then) {
+      const c = CHARS[who];
+      const m = modal(`<div class="talk"><img src="${art.url(who, 'head')}" alt=""><div><b>${esc(c.name)}</b><p>${esc(text)}</p></div></div><div class="row"><button class="btn" id="dlg-ok">Continue</button></div>`, c.accent);
+      $('#dlg-ok', m).onclick = () => { closeModal(); then(); };
+      show('game'); prepPanes();
+    }
+    function lesson(ch, then) {
+      const m = modal(`<h2>Language perk: ${esc(ch.lang === 'mixed' ? 'every language' : LNAME[ch.lang])}</h2><p>${esc(PERK_TEXT[ch.lang])}</p><p>From now on your language's perk and handicap are active, and the boss plays by the same rules.</p><div class="row"><button class="btn" id="dlg-ok">Got it</button></div>`);
+      $('#dlg-ok', m).onclick = () => { P.seenPerk = P.seenPerk || {}; P.seenPerk[ch.id] = 1; saveP(); closeModal(); then(); };
+    }
+
+    function beginRound() {
+      const seed = G.kind === 'level' ? levelSeed(G.chapter, G.level) + G.round : (Math.random() * 1e9) | 0;
+      const auto = S.autoIndent === 'on';
+      if (!G.assign) G.tiers = G.kind === 'level' ? [1, 2, 3, 4, 5] : [[0, 1, 2], [1, 2, 3, 4], [2, 3, 4, 5]][Math.min(G.round, 3) - 1];
+      const sides = G.cfg.map((c, i) => E.makeSide({ char: c.char, langs: c.langs, packs: PACKS, ai: c.ai ? Object.assign({}, c.ai) : null,
+        autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, hardcore: S.mistakes === 'hardcore', effects: G.effects, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
+      const mode = G.assign ? 'assignment' : G.kind === 'level' ? 'boss' : 'versus';
+      G.m = E.makeMatch({ mode, sides, rate: G.rate, assign: G.assign });
+      G.anim = sides.map(() => ({ clip: 'normal', f: 0, t: 0, once: null, hold: false }));
+      G.hits = [0, 0]; panes.forEach((p) => p.querySelectorAll('.hits, .cutin').forEach((e) => e.remove()));
+      G.paused = false; G.last = performance.now(); G.over = false; G.stamp = false;
+      show('game'); prepPanes(); renderAll(); focusKb();
+      audio.music(G.kind === 'level' && G.level === 10 ? 'boss' : 'battle');
+      if (!running) { running = true; requestAnimationFrame(loop); }
+    }
+
+    /* ---------- panes ---------- */
+    function prepPanes() {
+      if (!G) return;
+      const arena = $('#arena'); arena.classList.remove('swap');
+      const assign = !!G.assign;
+      panes.forEach((p, i) => {
+        p.classList.remove('won', 'lost', 'jitter');
+        $('.result', p).hidden = true;
+        const c = G.cfg[i];
+        const showPane = !!c;
+        $('.brief', panes[1]).hidden = !assign;
+        if (!showPane) { ['.plate', '.fxnow', '.code', '.next', '.sprite', '.badges'].forEach((s) => ($(s, p).style.display = 'none')); $('.room', p).style.backgroundImage = `url(${art.url(CHAPTERS[G.chapter].boss, 'room')})`; return; }
+        ['.plate', '.fxnow', '.code', '.next', '.sprite', '.badges'].forEach((s) => ($(s, p).style.display = ''));
+        $('.room', p).style.backgroundImage = `url(${art.url(c.look, 'room')})`;
+        const sp = $('.sprite', p); sp.style.backgroundImage = `url(${art.url(c.look, 'sprites')})`;
+        sp.classList.toggle('flip', (i === 0) === (CHARS[c.char].facing === 'left'));
+      });
+      $('#mbrief').hidden = !assign;
+      meters.forEach((m, i) => { const tr = $('.track', m); if (!tr.children.length) for (let k = 0; k < 25; k++) { const s = document.createElement('i'); if (k === 20) s.className = 'thr'; tr.append(s); } });
+      $('.mlabel', meters[0]).textContent = G.cfg[0] ? CHARS[G.cfg[0].char].name : '';
+      $('.mlabel', meters[1]).textContent = assign ? 'TIME' : CHARS[G.cfg[1].char].name;
+      const ch = G.kind === 'level' ? CHAPTERS[G.chapter] : null;
+      $('#g-mode').textContent = !ch ? `VERSUS · ROUND ${G.round} · ${G.wins[0]}–${G.wins[1]}` : G.level === 10 ? `${ch.name} · BOSS · ROUND ${G.round} · ${G.wins[0]}–${G.wins[1]}` : `${ch.name} · ASSIGNMENT ${String(G.level).padStart(2, '0')} / 10`;
+      $('#g-foot').innerHTML = coarse ? '' : '<span><kbd>TAB</kbd> INDENT</span><span><kbd>ENTER</kbd> END LINE</span><span><kbd>ESC</kbd> PAUSE</span>';
+      fitCode();
+    }
+
+    function fitCode() {
+      const base = { small: 14, normal: 17, large: 21 }[S.size] || 17;
+      const p = panes[0], w = p.clientWidth - 30;
+      const fit = w > 0 ? w / (47 * 0.61) : base;
+      document.documentElement.style.setProperty('--code-fs', Math.max(10, Math.min(base, fit)).toFixed(1) + 'px');
+    }
+
+    function codeHTML(s, fn, live) {
+      if (!fn) return '';
+      const ind = fn.indent;
+      return fn.lines.map((line, li) => {
+        const lead = E.lead(line);
+        let h = '';
+        for (let k = 0; k < line.length; k++) {
+          const ch = esc(line[k]);
+          const cls = [];
+          if (k < lead && k % ind === 0) cls.push('ind');
+          if (live && (li < s.li || (li === s.li && k < s.col))) cls.push('ok');
+          if (live && li === s.li && k === s.col) cls.push('cur');
+          h += cls.length ? `<span class="${cls.join(' ')}">${ch}</span>` : ch;
+        }
+        const eol = live && li === s.li && s.col >= line.length;
+        h += `<span class="eol${eol ? ' cur' : ''}">${eol ? '⏎' : li < s.li && live ? '' : ''}</span>`;
+        return `<span class="ln">${h || ' '}</span>`;
+      }).join('');
+    }
+
+    function renderPane(i) {
+      const s = G.m.sides[i], c = G.cfg[i], p = panes[i]; if (!s) return;
+      const fn = s.fn || s.next, live = !!s.fn;
+      const L = LNAME[(s.fn || s.next).lang];
+      $('.plate', p).innerHTML = `<span style="color:${CHARS[c.char].accent}">${esc(CHARS[c.char].name)}</span><small>/ ${esc(CHARS[c.char].os)} · ${esc(L)}${c.ai ? (G.level === 10 ? ' · BOSS' : ' · AI') : ''}</small>`;
+      const eff = E.EFFECTS[fn.effect];
+      $('.fxnow', p).innerHTML = `${esc(fn.title)} → <b>${esc(eff.name)}</b>`;
+      $('.fxnow', p).title = eff.rule;
+      const code = $('.code', p); code.innerHTML = codeHTML(s, fn, live);
+      code.classList.toggle('preview', !live);
+      const cur = $('.cur', code);
+      if (cur) { const x = cur.offsetLeft - code.clientWidth * .7; code.scrollLeft = x > 0 ? x : 0; }
+      const nx = s.fn ? s.next : null;
+      $('.next', p).textContent = nx ? `Next ▸ ${nx.title} · ${E.EFFECTS[nx.effect].name}${s.langs.length > 1 ? ' · ' + LNAME[nx.lang] : ''}` : '';
+    }
+
+    function renderMeters() {
+      const m = G.m;
+      meters.forEach((el, i) => {
+        let v, label;
+        if (i === 1 && m.assign) {
+          const a = m.assign; v = a.left == null ? 100 : (a.left / a.timeMs) * 100;
+          label = a.left == null ? '∞' : clock(a.left);
+        } else { const s = m.sides[i]; if (!s) return; v = s.load; label = Math.round(v) + '%'; }
+        $('.val', el).textContent = label;
+        const on = Math.round(v / 4), crit = !(i === 1 && m.assign) && v >= 80;
+        $$('.track i', el).forEach((seg, k) => { seg.classList.toggle('on', k < on); seg.classList.toggle('crit', k < on && crit); });
+      });
+    }
+    const clock = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+    function renderBrief() {
+      if (!G.m.assign) return;
+      const a = G.m.assign, ch = CHAPTERS[G.chapter], br = $('.brief', panes[1]);
+      const last = a.samples[a.samples.length - 1];
+      const q = Array.from({ length: a.quota }, (_, k) => `<i class="${k < a.done ? 'done' : ''}"></i>`).join('');
+      br.innerHTML = `<h3><span>Assignment ${String(G.level).padStart(2, '0')} / 10</span><span>${esc(ch.name)}</span></h3>
+        <h2>${esc(ch.work)}</h2>
+        <p>Finish ${a.quota} functions${a.timeMs ? ' before the clock runs out' : ''}. Cleanup functions do not count toward the quota, but they still cool your machine.</p>
+        <div class="quota">${q}</div><p>${a.done} of ${a.quota} done</p>
+        <div class="card">${last ? esc(`${last.title}()\n> ${last.sample}\n\n${last.purpose}`) : 'Sample output appears here.'}</div>
+        <div class="clock">${a.left == null ? 'PRACTICE' : clock(a.left)}</div>${G.stamp ? '<div class="stamp">DEADLINE MISSED</div>' : ''}`;
+      $('#mbrief').innerHTML = `<span>${a.done}/${a.quota}</span><span class="quota">${q}</span><span class="sample">${last ? esc('> ' + last.sample) : esc(ch.work)}</span><span>${a.left == null ? 'PRACTICE' : clock(a.left)}</span>`;
+    }
+
+    function renderBadges() {
+      const t = G.m.t;
+      G.m.sides.forEach((s, i) => {
+        const p = panes[i], items = [], side = [];
+        const j = s.timed.jitter, b = s.timed.jobs;
+        const jit = j && j.until > t, jobs = b && b.until > t;
+        p.classList.toggle('jitter', !!jit && G.m.state === 'play');
+        if (jit) { items.push(`JITTER ${Math.ceil((j.until - t) / 1000)}s`); side.push(`◈ ${Math.ceil((j.until - t) / 1000)}`); }
+        if (jobs) { items.push(`JOBS +3/s ${Math.ceil((b.until - t) / 1000)}s`); side.push(`⚙ ${Math.ceil((b.until - t) / 1000)}`); }
+        if (s.shield) items.push('SHIELD −4');
+        const html = items.map((x) => `<span class="badge">${x}</span>`).join('');
+        if ($('.badges', p).innerHTML !== html) $('.badges', p).innerHTML = html;
+        const sa = $('.side-alerts', meters[i]); const sh = side.map((x) => `<span class="alert">${x}</span>`).join('');
+        if (sa.innerHTML !== sh) sa.innerHTML = sh;
+      });
+    }
+
+    function renderAll() { G.m.sides.forEach((_, i) => renderPane(i)); renderMeters(); renderBrief(); renderBadges(); }
+
+    /* ---------- sprites ---------- */
+    const CLIPS = { normal: [0, 0, 103], anxious: [0, 4, 78], yeah: [1, 0, 120], ohno: [1, 4, 125], vkb: [2, 0, 160], dkb: [2, 4, 180] };
+    function play(i, clip, hold) { const a = G.anim[i]; if (!a) return; a.once = clip; a.f = 0; a.t = 0; a.hold = !!hold; }
+    function animate(dt) {
+      G.anim.forEach((a, i) => {
+        const s = G.m.sides[i], sp = $('.sprite', panes[i]);
+        let clip, frame;
+        if (a.once) {
+          const c = CLIPS[a.once]; a.t += dt;
+          if (!reduced()) while (a.t >= c[2]) { a.t -= c[2]; if (a.f < 3) a.f++; else if (!a.hold) { a.once = null; break; } }
+          else if (a.t > 700 && !a.hold) a.once = null;
+          clip = a.once || 'normal'; frame = a.once ? a.f : 0;
+          if (reduced() && a.once) frame = a.hold ? 3 : 0;
+        }
+        if (!a.once) {
+          clip = s.load >= 70 ? 'anxious' : 'normal';
+          const typing = G.m.state === 'play' && G.m.t - s.lastKey < 260;
+          if (typing && !reduced()) { a.t += dt; if (a.t >= CLIPS[clip][2]) { a.t = 0; a.f = (a.f + 1) % 4; } } else a.f = 0;
+          frame = a.f;
+        }
+        const [row, col] = CLIPS[clip];
+        const pos = `${((col + frame) / 7) * 100}% ${(row / 7) * 100}%`;
+        if (sp.style.backgroundPosition !== pos) sp.style.backgroundPosition = pos;
+      });
+    }
+
+    /* ---------- effects cues ---------- */
+    function flash(i, cls, ms) { const el = meters[i]; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
+    function tilt(i) { if (reduced()) return; const sp = $('.sprite', panes[i]); sp.classList.add('tilt'); setTimeout(() => sp.classList.remove('tilt'), 350); }
+
+    /* ---------- hit effects (js/adapters/fx.js draws them) ---------- */
+    const FXC = { flood: ['stream', 14], combo: ['fan', 7], jitter: ['spiral', 12], jobs: ['wave', 10], blocked: ['stream', 4] };
+    const CHAIN = ['', '', 'NICE', 'GREAT', 'FEVER', 'OVERDRIVE', 'BERSERK'];
+    const seen = (el) => el && el.offsetParent !== null;
+    const anchor = (i) => (seen(panes[i]) ? $('.code', panes[i]) : meters[i]);   // on a phone the rival's pane is hidden
+    const accent = (i) => (G.cfg[i] ? CHARS[G.cfg[i].char].accent : '#FF655B');
+    function caretXY(i) { const c = $('.code .cur', panes[i]); if (!seen(c)) return null; const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }
+    function struck(i, amount, why) {        // what the target sees when a volley lands
+      flash(i, 'hit', 380); play(i, 'ohno'); tilt(i); if (i === 0) audio.fx.hit();
+      FX.shake(seen(panes[i]) ? panes[i] : meters[i], Math.min(16, 4 + amount * .6));
+      const b = meters[i].getBoundingClientRect(); FX.float(b.left + b.width / 2, b.top + b.height * .4, '+' + Math.round(amount), why === 'combo' ? 'combo' : 'dmg');
+    }
+    function volley(from, to, kind, then) {
+      const [pat, n] = FXC[kind] || FXC.flood;
+      if (audio.fx.shot) audio.fx.shot();
+      FX.volley(anchor(from), seen(panes[to]) ? panes[to] : meters[to], pat, accent(from), n, then);
+    }
+
+    function drain() {
+      const m = G.m; let dirty = new Set();
+      for (const ev of m.events.splice(0)) {
+        const i = ev.side, human = i === 0;
+        switch (ev.type) {
+          case 'key': dirty.add(i); if (human) audio.fx.key();
+            G.hits[i]++; if (G.hits[i] % 10 === 0) hitCount(i);
+            { const c = caretXY(i); if (c) FX.spark(c[0], c[1], accent(i), human ? 4 : 2, 120); } break;
+          case 'error': dirty.add(i); if (human) audio.fx.err(); flashCaret(i);
+            G.hits[i] = 0; hitCount(i); { const c = caretXY(i); if (c) FX.spark(c[0], c[1], '#FF655B', 8, 200); }
+            FX.shake($('.code', panes[i]), 4, 160); break;
+          case 'function': dirty.add(i); break;
+          case 'complete': if (human) audio.fx.done(); if (ev.effect !== 'gc' && (m.mode !== 'assignment')) { play(i, 'yeah'); audio.fx.send(); } dirty.add(i);
+            if (ev.clean && seen(panes[i])) { const b = $('.code', panes[i]).getBoundingClientRect(); FX.float(b.left + b.width / 2, b.top + 20, 'CLEAN', 'clean'); }
+            if (m.mode === 'assignment' && ev.effect !== 'gc') volley(i, 1, 'flood');   // the work flies to the brief
+            break;
+          case 'combo': FX.cutin(panes[i], ev.n, CHAIN[Math.min(ev.n, CHAIN.length - 1)], accent(i), G.cfg[i] ? art.url(G.cfg[i].char, 'head') : '');
+            if (audio.fx.combo) audio.fx.combo(ev.n); break;
+          case 'hit': if (ev.why === 'jobs') { FX.shake(meters[i], 3, 120); break; }
+            if (ev.why === 'jitter' || ev.why === 'blocked') { struck(i, ev.amount, ev.why); break; }
+            volley(1 - i, i, ev.why, () => struck(i, ev.amount, ev.why)); break;
+          case 'timed': volley(1 - i, i, ev.kind, () => { play(i, 'ohno'); tilt(i); FX.shake(panes[i], 10, 420); }); break;
+          case 'blocked': if (i === 0 || i === 1) audio.fx.block(); break;
+          case 'gc': flash(i, 'gc', 700); audio.fx.gc(); { const b = meters[i].getBoundingClientRect(); FX.ring(b.left + b.width / 2, b.top + b.height / 2, '#7CFFD4', 140, .6); FX.float(b.left + b.width / 2, b.top + b.height * .4, 'COOL', 'cool'); } break;
+          case 'crash': audio.fx.crash(); { const el = anchor(i), b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+            FX.ring(x, y, '#FF655B', 320, .8); FX.ring(x, y, '#fff', 200, .5); FX.spark(x, y, '#FF655B', 40, 520); FX.spark(x, y, '#FFD36B', 24, 380); FX.shake($('#arena'), 18, 600); } break;
+          case 'go': audio.fx.go(); $('#count').hidden = true; dirty = new Set([0, 1]); break;
+          case 'over': roundOver(ev.result); break;
+        }
+      }
+      dirty.forEach((k) => G.m.sides[k] && renderPane(k));
+    }
+    function hitCount(i) {
+      const p = panes[i]; let el = $('.hits', p);
+      if (!el) { el = document.createElement('div'); el.className = 'hits'; p.append(el); }
+      const n = G.hits[i]; el.classList.toggle('on', n >= 10);
+      if (n >= 10) { el.innerHTML = `<b>${n}</b> HITS`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    }
+    function flashCaret(i) { const c = $('.code .cur', panes[i]); if (c) { c.classList.add('err'); setTimeout(() => c.classList.remove('err'), 160); } }
+
+    /* ---------- loop ---------- */
+    let lastCount = -1, running = false;
+    function loop(now) {
+      if (!G || dom.screen !== 'game') { running = false; return; }
+      if (!G.m) { requestAnimationFrame(loop); return; } // a dialogue before the match
+      const dt = Math.min(100, now - G.last); G.last = now;
+      if (!G.paused && !G.over) {
+        E.tick(G.m, dt);
+        if (G.m.state === 'countdown') {
+          const n = Math.ceil((E.RULES.countdownMs - G.m.t) / 1000);
+          if (n !== lastCount) { lastCount = n; countdown(n); }
+        } else lastCount = -1;
+        drain();
+        audio.tension = Math.max(0, (G.m.sides[0].load - 50) / 50);
+      }
+      animate(dt);
+      if (!G.over) { renderMeters(); renderBadges(); if (G.m.assign && (now | 0) % 4 < 2) renderBrief(); }
+      requestAnimationFrame(loop);
+    }
+    function countdown(n) {
+      const c = $('#count'); c.hidden = false;
+      const fx = G.m.sides.map((s, i) => `<p style="color:${i ? 'var(--amber)' : 'var(--teal)'}">${esc(CHARS[G.cfg[i].char].name)} opens with ${esc(E.EFFECTS[s.next.effect].name)}</p>`).join('');
+      c.innerHTML = `<b>${n}</b>${fx}`;
+      audio.fx.beep();
+    }
+
+    /* ---------- input ---------- */
+    const kb = $('#kb');
+    let repeatFlag = false, prevVal = '';
+    function focusKb() { if (dom.screen === 'game' && !modalOpen()) { kb.focus({ preventScroll: true }); } }
+    function press(k) { if (!G || G.paused || G.over || modalOpen()) return; audio.init(); E.key(G.m, 0, k, repeatFlag); drain(); }
+    kb.addEventListener('keydown', (e) => {
+      repeatFlag = e.repeat;
+      if (e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
+      if (G && G.over && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) continueAfter(); return; }
+      if (e.key === 'Tab') { e.preventDefault(); press('Tab'); return; }
+      if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat || true) press('Enter'); return; }
+      if (e.key === 'Backspace') { e.preventDefault(); return; } // the caret never moves back
+    });
+    kb.addEventListener('keyup', () => { repeatFlag = false; });
+    // characters arrive through input events so every layout, Shift, AltGr and dead keys work, soft keyboards included
+    kb.addEventListener('input', () => {
+      const v = kb.value;
+      if (v.startsWith(prevVal)) for (const ch of v.slice(prevVal.length)) press(ch === '\n' ? 'Enter' : ch === '\t' ? 'Tab' : ch);
+      prevVal = v;
+      if (!kb.composing) { kb.value = ''; prevVal = ''; }
+    });
+    kb.addEventListener('compositionstart', () => (kb.composing = true));
+    kb.addEventListener('compositionend', () => { kb.composing = false; setTimeout(() => { kb.value = ''; prevVal = ''; }, 0); });
+    kb.addEventListener('blur', () => setTimeout(() => { if (dom.screen === 'game' && !modalOpen() && G && !G.paused && !coarse) focusKb(); }, 0));
+    $('#arena').addEventListener('pointerdown', () => setTimeout(focusKb, 0));
+    $('#s-game').addEventListener('click', (e) => { if (G && G.over && !e.target.closest('.btn')) continueAfter(); else focusKb(); });
+    $('#g-pause').onclick = (e) => { e.stopPropagation(); togglePause(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden && G && dom.screen === 'game' && !G.over && !G.paused) togglePause(); });
+
+    function togglePause() {
+      if (!G || G.over) return;
+      if (G.paused) { G.paused = false; closeModal(); G.last = performance.now(); focusKb(); return; }
+      G.paused = true;
+      const m = modal(`<h2>Paused</h2><div class="row"><button class="btn" id="p-res" data-close>Resume</button><button class="btn" id="p-retry">Restart</button><button class="btn warm" id="p-quit">Quit</button></div>`);
+      $('#p-res', m).onclick = togglePause;
+      $('#p-retry', m).onclick = () => { closeModal(); G.wins = [0, 0]; G.round = 1; beginRound(); };
+      $('#p-quit', m).onclick = () => { closeModal(); quit(); };
+    }
+    function quit() { const k = G && G.kind; G = null; audio.music('menu'); kb.blur(); app.open(k === 'level' ? 'campaign' : k === 'versus' ? 'versus' : 'title'); }
+
+    /* ---------- round and match end ---------- */
+    function logMatch(result) {
+      storage.appendLog({ at: new Date().toISOString(), mode: G.m.mode, layout: S.layout, pressure: S.pressure, mistakes: S.mistakes, chapter: G.chapter, level: G.level, result,
+        sides: G.m.sides.map((s, i) => ({ char: G.cfg[i].char, langs: G.cfg[i].langs, ai: !!G.cfg[i].ai, peak: Math.round(s.stats.peak), errors: s.stats.errors, functions: s.stats.functions, clean: s.stats.clean, sent: s.stats.sent, blocked: s.stats.blocked, times: s.stats.times })) });
+    }
+    function statLine(s) {
+      const secs = G.m.t / 1000, kps = secs ? (s.stats.keys / secs).toFixed(1) : '0';
+      return `${s.stats.functions} functions · ${s.stats.errors} errors · peak ${Math.round(s.stats.peak)}% · ${kps} keys/s`;
+    }
+
+    function roundOver(r) {
+      G.over = true; G.result = r; logMatch(r);
+      renderMeters(); renderBadges();
+      panes.forEach((p) => p.classList.remove('jitter'));
+      const m = G.m;
+      if (m.mode === 'assignment') {
+        const win = r.winner === 0;
+        if (r.reason === 'deadline') { G.stamp = true; }
+        renderBrief();
+        play(0, win ? 'vkb' : 'dkb', true);
+        showResult(0, win, win ? 'Assignment done' : r.reason === 'deadline' ? 'Deadline missed' : `${CHARS[G.cfg[0].char].name} crashed`);
+        if (win) { audio.fx.win(); const ch = CHAPTERS[G.chapter]; P.done[ch.id] = Math.max(doneOf(ch), G.level); saveP(); }
+        return;
+      }
+      if (r.winner != null) G.wins[r.winner]++;
+      const matchDone = G.wins[0] >= 2 || G.wins[1] >= 2;
+      [0, 1].forEach((i) => {
+        const won = r.winner === i;
+        play(i, won ? 'vkb' : r.winner == null || !won ? 'dkb' : 'vkb', true);
+        showResult(i, won, won ? `${CHARS[G.cfg[i].char].name} wins` : null);
+      });
+      if (r.winner === 1 && !matchMedia('(max-width: 860px)').matches) $('#arena').classList.add('swap'); // the survivor moves to the left half
+      if (r.winner === 0) audio.fx.win();
+      $('#g-mode').textContent = (r.winner == null ? 'DOUBLE CRASH · DRAW' : 'ROUND OVER') + ` · ${G.wins[0]}–${G.wins[1]}`;
+      if (matchDone && G.kind === 'level' && G.wins[0] >= 2) {
+        const ch = CHAPTERS[G.chapter]; P.done[ch.id] = 10; P.unlocked = Math.max(P.unlocked, Math.min(7, G.chapter + 2)); if (G.chapter === 6) P.unlocked = 8; saveP();
+      }
+      $('#g-foot').innerHTML = `<span><kbd>ENTER</kbd> ${matchDone ? 'FINISH' : 'NEXT ROUND'}</span>`;
+    }
+
+    // On phones only your pane shows, so it carries the defeated machine's crash card (yours or the rival's).
+    function showResult(i, won, title) {
+      const p = panes[i], res = $('.result', p), s = G.m.sides[i], c = G.cfg[i];
+      const phone = matchMedia('(max-width: 860px)').matches;
+      p.classList.toggle('won', won); p.classList.toggle('lost', !won);
+      let html = '';
+      const crashOf = (k) => `<img class="crash" src="${art.url(G.cfg[k].char, 'crash')}" alt="${esc(CHARS[G.cfg[k].char].crash)}">`;
+      if (G.m.mode === 'assignment') {
+        html = `<h2>${esc(title)}</h2>${won ? '' : s.crashed ? crashOf(0) : ''}<div class="stats">${esc(statLine(s))}</div>`;
+      } else if (won) {
+        html = `<h2>${esc(title)}</h2>${phone && i === 0 ? crashOf(1) : ''}<div class="stats">${esc(statLine(s))}</div>`;
+      } else if (G.m.result.winner == null) {
+        html = `${crashOf(i)}<h2>Draw</h2>`;
+      } else html = `${crashOf(i)}<div class="stats">${esc(statLine(s))}</div>`;
+      html += i === 0 || !phone ? `<div class="hint">${coarse ? 'TAP' : 'ENTER'} · CONTINUE</div>` : '';
+      void c;
+      res.innerHTML = html; res.hidden = false;
+    }
+
+    function continueAfter() {
+      if (!G || !G.over || modalOpen()) return;
+      const m = G.m, r = G.result;
+      if (m.mode === 'assignment') {
+        const win = r.winner === 0, ch = CHAPTERS[G.chapter], n = G.level;
+        const md = modal(`<h2>${win ? 'Assignment complete' : 'Try again'}</h2><p>${esc(statLine(m.sides[0]))}</p><div class="row">${win ? `<button class="btn warm" id="r-next">${n === 9 ? 'Boss duel' : 'Next level'}</button>` : ''}<button class="btn" id="r-retry">Retry</button><button class="btn" id="r-menu" data-close>Campaign</button></div>`, win ? 'var(--teal)' : 'var(--amber)');
+        if (win) $('#r-next', md).onclick = () => { closeModal(); startLevel(G.chapter, n + 1); };
+        $('#r-retry', md).onclick = () => { closeModal(); startLevel(G.chapter, n); };
+        $('#r-menu', md).onclick = () => { closeModal(); app.campaign.select(G.chapter); quit(); };
+        void ch; return;
+      }
+      if (G.wins[0] < 2 && G.wins[1] < 2) { G.round++; beginRound(); return; }
+      const won = G.wins[0] >= 2;
+      if (G.kind === 'level') {
+        const ch = CHAPTERS[G.chapter], last = G.chapter === 6;
+        const text = won ? (last ? 'HALCYON is down and the mainframe is yours. The Cibercafé Shopkeeper is now unlocked in Versus.' : `${CHARS[ch.boss].name} is beaten. ${CHAPTERS[G.chapter + 1].name} is unlocked.`) : `${CHARS[ch.boss].name} wins the duel ${G.wins[1]}–${G.wins[0]}. Retry the same duel whenever you are ready.`;
+        const md = modal(`<h2>${won ? 'Chapter complete' : 'Duel lost'}</h2><p>${esc(text)}</p><div class="row">${won && !last ? '<button class="btn warm" id="r-next">Next chapter</button>' : ''}<button class="btn" id="r-retry">${won ? 'Replay duel' : 'Retry duel'}</button><button class="btn" id="r-menu" data-close>Campaign</button></div>`);
+        if (won && !last) $('#r-next', md).onclick = () => { closeModal(); app.campaign.select(G.chapter + 1); startLevel(G.chapter + 1, Math.min(10, doneOf(CHAPTERS[G.chapter + 1]) + 1)); };
+        $('#r-retry', md).onclick = () => { closeModal(); startLevel(G.chapter, 10); };
+        $('#r-menu', md).onclick = () => { closeModal(); app.campaign.select(won && !last ? G.chapter + 1 : G.chapter); quit(); };
+        return;
+      }
+      const md = modal(`<h2>${won ? 'You win the match' : CHARS[G.cfg[1].char].name + ' wins the match'}</h2><p>${G.wins[0]}–${G.wins[1]}. ${esc(statLine(m.sides[0]))}</p><div class="row"><button class="btn warm" id="r-again">Rematch</button><button class="btn" id="r-menu" data-close>Change characters</button><button class="btn" id="r-title">Title</button></div>`);
+      $('#r-again', md).onclick = () => { closeModal(); startVersus(); };
+      $('#r-menu', md).onclick = () => { closeModal(); quit(); };
+      $('#r-title', md).onclick = () => { closeModal(); G = null; audio.music('menu'); show('title'); };
+    }
+
+    /* ---------- viewport (soft keyboard) ---------- */
+    function vh() {
+      const v = window.visualViewport, h = v ? v.height : innerHeight;
+      document.documentElement.style.setProperty('--vh', h + 'px');
+      if (v) $('#app').style.top = v.offsetTop + 'px';
+      fitCode();
+      if (G && dom.screen === 'game') G.m.sides.forEach((_, i) => renderPane(i));
+    }
+    (window.visualViewport || window).addEventListener('resize', vh);
+    if (window.visualViewport) visualViewport.addEventListener('scroll', vh);
+    addEventListener('resize', vh);
+
+    return { startVersus, startLevel, fitCode, vh, get G() { return G; } };
+  };
+})();

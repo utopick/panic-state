@@ -1,4 +1,4 @@
-/* Panic State rules engine. No DOM: the page (game.js) and the tests (tests/engine.test.js) both drive it.
+/* Panic State rules engine. No DOM: the page (js/ui/match.js) and the tests (tests/engine.test.js) both drive it.
    Time is match.t in milliseconds, advanced only by tick(), so pausing is just not ticking. */
 (function (root) {
   'use strict';
@@ -238,5 +238,5 @@
   function end(m, result) { m.state = 'over'; m.result = result; m.events.push({ type: 'over', result }); }
 
   const api = { RULES, LANG, EFFECTS, OFFENSIVE, rng, hash, lead, cost, byEffect, makeSide, makeMatch, key, tick, expected };
-  if (typeof module === 'object' && module.exports) module.exports = api; else root.Engine = api;
+  if (typeof module === 'object' && module.exports) module.exports = api; else (root.PS = root.PS || {}).Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

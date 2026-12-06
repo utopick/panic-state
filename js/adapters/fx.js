@@ -1,6 +1,6 @@
 /* Panic State effects: one full-screen canvas for sparks, bullet volleys and rings, plus big DOM text
    (chain cut-ins, hit counters, damage numbers) and screen shake. Nothing here touches the rules.
-   PanicFX.reduced must be set by the page; with reduced motion only the text appears, briefly. */
+   fx.reduced must be set by the page (js/app.js); with reduced motion only the text appears, briefly. */
 (function () {
   'use strict';
   const fx = { reduced: () => false };
@@ -103,5 +103,6 @@
   };
 
   fx.init = init;
-  window.PanicFX = fx;
+  (window.PS = window.PS || {}).adapters = window.PS.adapters || {};
+  window.PS.adapters.fx = fx;
 })();

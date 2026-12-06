@@ -1,5 +1,5 @@
-window.PACKS = window.PACKS || {};
-PACKS.java = {
+var PS = window.PS = window.PS || {}; PS.PACKS = PS.PACKS || {};
+PS.PACKS.java = {
   lang: "java", label: "Java", indent: 4,
   functions: [
     {
