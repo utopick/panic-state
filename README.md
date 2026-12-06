@@ -1,0 +1,35 @@
+# Panic State
+
+Panic State is a split-screen typing puzzler about keeping your machine alive. Your machine's load climbs every second and it crashes at 100%, so you keep it alive by typing real, readable functions exactly as shown. Every finished function clears some load and then fires its effect at your rival, such as a packet flood, display jitter or background jobs.
+
+Play it in the browser at https://utopick.github.io/panic-state/. It installs as an app (PWA) and works offline once loaded.
+
+## What is in it
+
+The campaign has seven chapters, each with its own language: Academy (Python), Startup (JavaScript), Corporate (Java), Freelance (Go), Legacy Systems (C), Research Lab (Rust) and Rogue AI, which mixes them all. Levels 1 to 9 of a chapter are assignments where you finish a quota of functions before the deadline, and level 10 is a duel against the chapter's boss. Beating a boss unlocks the next chapter, and beating HALCYON unlocks a secret character.
+
+Versus lets you pick any two of the eleven characters and any language for each, and play against a computer rival. Rounds are first to two wins.
+
+On a computer you see both workstations side by side with the two load bars at the seam. On a phone you see only your own side, with your bar on the left and your rival's on the right, and the on-screen keyboard types the code.
+
+## How to play
+
+Type the character under the block caret. Press Tab to cross one step of indentation at the start of a line (on phones this is skipped for you) and Enter at the end of each line. A wrong key adds load and leaves the caret where it was. The help screen in the game explains the effects and how each language changes the rhythm.
+
+## Working on it
+
+The game is plain HTML, CSS and JavaScript with no build step and no dependencies.
+
+- `index.html` and `css/style.css` hold the screens.
+- `js/engine.js` holds the rules (load, effects, cooldowns, language perks, AI typists) and does not touch the page.
+- `js/game.js` holds the menus, campaign, input, drawing and sound.
+- `js/packs/*.js` hold the functions you type, 16 per language.
+- `assets/` holds the art, compressed from the production atlas.
+
+To try it locally, serve the folder (`python3 -m http.server 8091`) and open http://127.0.0.1:8091/. To test, run `node --test tests/` for the rules, and `python tests/e2e.py` (Selenium and Chrome) for a full run through the menus, a versus round, an assignment, a boss and the phone layout. After you add or change files, run `tools/build-sw.sh` so the offline cache lists them.
+
+The balance values follow the design draft. Because those starting values end rounds very quickly, the default "Standard" pressure uses a slower passive load, and the "Design draft" setting restores the original 3 load per second.
+
+## License
+
+The code and the art are MIT licensed (see LICENSE).

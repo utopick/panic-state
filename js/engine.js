@@ -1,0 +1,235 @@
+/* Panic State rules engine. No DOM: the page (game.js) and the tests (tests/engine.test.js) both drive it.
+   Time is match.t in milliseconds, advanced only by tick(), so pausing is just not ticking. */
+(function (root) {
+  'use strict';
+
+  // Values from the design draft (page 3 and 5). PRESSURE scales the passive rate only.
+  const RULES = {
+    start: 20, max: 100, wrong: 2, clear: 12,
+    flood: 12, jitterMs: 5000, jobsMs: 4000, jobsPerSec: 3, gcExtra: 10,
+    cooldownMs: 6000, blocked: 4, countdownMs: 3000,
+  };
+  const LANG = {
+    python:     { label: 'Python',     clear: 12, cleanBonus: 4, indentErr: 1 },
+    javascript: { label: 'JavaScript', clear: 10, jitterHit: 4 },
+    java:       { label: 'Java',       clear: 16, flood: 9 },
+    go:         { label: 'Go',         clear: 11, every3: 7 },
+    c:          { label: 'C',          clear: 12, flood: 16, wrong: 3 },
+    rust:       { label: 'Rust',       clear: 10, shield: 4 },
+  };
+  const EFFECTS = {
+    flood:  { name: 'Packet Flood',       rule: 'Adds 12 load to the rival.' },
+    jitter: { name: 'Display Jitter',     rule: 'Five seconds of display interference on the rival.' },
+    jobs:   { name: 'Background Jobs',    rule: 'Adds 3 load per second to the rival for four seconds.' },
+    gc:     { name: 'Garbage Collection', rule: 'Clears 10 extra load from your own machine.' },
+  };
+  const OFFENSIVE = ['flood', 'jitter', 'jobs'];
+
+  function rng(seed) { // mulberry32
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  const clamp = (v) => Math.max(0, Math.min(RULES.max, v));
+  const lead = (line) => line.length - line.trimStart().length;
+
+  // Functions of one pack grouped by effect and sorted short to long.
+  function byEffect(pack) {
+    const out = { flood: [], jitter: [], jobs: [], gc: [] };
+    for (const f of pack.functions) if (out[f.effect]) out[f.effect].push(f);
+    for (const k in out) out[k].sort((a, b) => cost(a) - cost(b));
+    return out;
+  }
+  function cost(f) { return f.lines.reduce((n, l) => n + l.trim().length + 1 + (lead(l) ? 1 : 0), 0); }
+
+  /* A side is one machine. opts: {char, langs:[lang...], packs, perks, ai, autoIndent, tiers, seed, effects} */
+  function makeSide(opts) {
+    const s = {
+      char: opts.char, langs: opts.langs, lang: opts.langs[0], packs: opts.packs, perks: opts.perks !== false,
+      ai: opts.ai || null, autoIndent: !!opts.autoIndent, tiers: opts.tiers || [0, 1, 2, 3],
+      effects: opts.effects || null, // fixed effect cycle (assignments) or null for a seeded mix
+      load: RULES.start, crashed: false, fn: null, next: null, li: 0, col: 0, fnErr: 0, fnStart: 0,
+      cleanStreak: 0, goCount: 0, shield: false, timed: {}, cooldownUntil: -1, refreshed: {},
+      r: rng(opts.seed || 1), used: new Set(), n: 0, lastKey: 0,
+      stats: { functions: 0, clean: 0, errors: 0, keys: 0, peak: RULES.start, sent: {}, blocked: 0, times: [] },
+    };
+    if (s.ai) Object.assign(s.ai, { acc: 0, wait: 0, phase: 0, phaseT: 0 });
+    s.next = pickFunction(s);
+    return s;
+  }
+
+  function pickFunction(s) {
+    const lang = s.langs[s.n % s.langs.length];
+    const groups = s.packs[lang + '#g'] || (s.packs[lang + '#g'] = byEffect(s.packs[lang]));
+    let effect;
+    if (s.effects) effect = s.effects[s.n % s.effects.length];
+    else { const all = ['flood', 'jitter', 'jobs', 'gc']; effect = all[Math.floor(s.r() * all.length)]; }
+    const list = groups[effect];
+    let pool = s.tiers.map((i) => list[Math.min(i, list.length - 1)]).filter((f) => !s.used.has(f.id));
+    if (!pool.length) { for (const f of list) s.used.delete(f.id); pool = s.tiers.map((i) => list[Math.min(i, list.length - 1)]); }
+    const f = pool[Math.floor(s.r() * pool.length)];
+    s.used.add(f.id);
+    s.n++;
+    return Object.assign({ lang, indent: s.packs[lang].indent }, f);
+  }
+
+  function startFunction(m, s) {
+    s.fn = s.next; s.next = pickFunction(s);
+    s.li = 0; s.col = s.autoIndent ? lead(s.fn.lines[0]) : 0; s.fnErr = 0; s.fnStart = m.t;
+    s.lang = s.fn.lang;
+    m.events.push({ type: 'function', side: m.sides.indexOf(s) });
+  }
+
+  /* mode: 'versus' | 'boss' | 'assignment'. assignment: {quota, timeMs|null}. rate: passive load per second per side. */
+  function makeMatch(o) {
+    const m = { mode: o.mode, sides: o.sides, rate: o.rate, t: 0, state: 'countdown', events: [], result: null,
+      assign: o.assign ? { quota: o.assign.quota, done: 0, timeMs: o.assign.timeMs, left: o.assign.timeMs, samples: [] } : null };
+    return m;
+  }
+  const opponent = (m, s) => (m.mode === 'assignment' ? null : m.sides.find((x) => x !== s));
+
+  function perk(s, key) { const L = LANG[s.lang]; return s.perks && L ? L[key] : undefined; }
+
+  // Load the rival sent. Rust's perk takes 4 off the first one after a clean completion.
+  function hostile(m, s, amount, why) {
+    if (s.shield) { amount = Math.max(0, amount - LANG.rust.shield); s.shield = false; m.events.push({ type: 'shield', side: m.sides.indexOf(s) }); }
+    addLoad(s, amount);
+    m.events.push({ type: 'hit', side: m.sides.indexOf(s), amount, why });
+  }
+  function addLoad(s, v) { s.load = clamp(s.load + v); if (s.load > s.stats.peak) s.stats.peak = s.load; }
+
+  function applyTimed(m, from, to, kind) {
+    const t = m.t, other = kind === 'jitter' ? 'jobs' : 'jitter';
+    const cur = to.timed[kind], oth = to.timed[other];
+    const active = cur && cur.until > t, otherActive = oth && oth.until > t;
+    const ms = kind === 'jitter' ? RULES.jitterMs : RULES.jobsMs;
+    let ok = false, fresh = false;
+    if (active && !to.refreshed[kind] && !otherActive) { cur.until = t + ms; to.refreshed[kind] = true; ok = true; }
+    else if (!active && !otherActive && t >= to.cooldownUntil) {
+      to.timed[kind] = { until: t + ms, start: t, next: t + 1000 };
+      to.cooldownUntil = t + RULES.cooldownMs; to.refreshed = {}; ok = fresh = true;
+    }
+    const i = m.sides.indexOf(to);
+    if (!ok) { from.stats.blocked++; m.events.push({ type: 'blocked', side: i, kind }); hostile(m, to, RULES.blocked, 'blocked'); return; }
+    m.events.push({ type: 'timed', side: i, kind, until: to.timed[kind].until, fresh });
+    if (kind === 'jitter' && fresh && perk(from, 'jitterHit')) hostile(m, to, perk(from, 'jitterHit'), 'jitter');
+  }
+
+  function complete(m, s) {
+    const i = m.sides.indexOf(s), fn = s.fn, clean = s.fnErr === 0;
+    let clear = perk(s, 'clear') || RULES.clear;
+    if (clean && perk(s, 'cleanBonus')) clear += perk(s, 'cleanBonus');
+    if (clean) { s.cleanStreak++; s.goCount++; if (perk(s, 'every3') && s.goCount % 3 === 0) clear += perk(s, 'every3'); }
+    else { s.cleanStreak = 0; s.goCount = 0; }
+    if (clean && perk(s, 'shield')) s.shield = true;
+    addLoad(s, -clear);
+    s.stats.functions++; if (clean) s.stats.clean++;
+    s.stats.times.push({ id: fn.id, lang: fn.lang, ms: m.t - s.fnStart, errors: s.fnErr });
+    s.stats.sent[fn.effect] = (s.stats.sent[fn.effect] || 0) + 1;
+    m.events.push({ type: 'complete', side: i, effect: fn.effect, clean, clear, fn });
+    const opp = opponent(m, s);
+    if (fn.effect === 'gc') { addLoad(s, -RULES.gcExtra); m.events.push({ type: 'gc', side: i }); }
+    else if (opp && !opp.crashed) {
+      if (fn.effect === 'flood') hostile(m, opp, perk(s, 'flood') || RULES.flood, 'flood');
+      else applyTimed(m, s, opp, fn.effect);
+    } else if (m.assign) { m.assign.done++; m.assign.samples.push({ title: fn.title, sample: fn.sample, purpose: fn.purpose }); }
+    startFunction(m, s);
+  }
+
+  // What the side must press next: a character, 'Tab' (one indentation step) or 'Enter'.
+  function expected(s) {
+    const line = s.fn.lines[s.li];
+    if (s.col >= line.length) return 'Enter';
+    if (s.col < lead(line)) return 'Tab';
+    return line[s.col];
+  }
+
+  /* One physical press. k: a single character, 'Tab' or 'Enter'. repeat: key auto-repeat (errors ignored). */
+  function key(m, i, k, repeat) {
+    const s = m.sides[i];
+    if (m.state !== 'play' || s.crashed || !s.fn) return false;
+    const line = s.fn.lines[s.li], ind = lead(line);
+    let ok = false;
+    if (k === 'Enter' || k === '\n') {
+      if (s.col >= line.length) {
+        ok = true;
+        if (s.li + 1 >= s.fn.lines.length) { s.stats.keys++; s.lastKey = m.t; complete(m, s); return true; }
+        s.li++; s.col = s.autoIndent ? lead(s.fn.lines[s.li]) : 0;
+      }
+    } else if (k === 'Tab' || k === '\t') {
+      if (s.col < ind) { s.col = Math.min(ind, s.col + (s.fn.indent - (s.col % s.fn.indent))); ok = true; }
+    } else if (s.col < line.length && line[s.col] === k) { s.col++; ok = true; }
+    if (ok) { s.stats.keys++; s.lastKey = m.t; m.events.push({ type: 'key', side: i }); return true; }
+    if (repeat) return false;
+    let pen = perk(s, 'wrong') || RULES.wrong;
+    if (s.col < ind && perk(s, 'indentErr')) pen += perk(s, 'indentErr');
+    addLoad(s, pen); s.fnErr++; s.stats.errors++; s.cleanStreak = 0; s.goCount = 0;
+    m.events.push({ type: 'error', side: i, amount: pen });
+    return false;
+  }
+
+  function wrongKey(s) { const pool = 'asdfjkl;eriouwnm,.()[]{}'; return pool[Math.floor(s.r() * pool.length)]; }
+
+  // AI typist: steady, bursts (Iris) or uneven. ai: {cps, err, rhythm}.
+  function aiStep(m, i, dt) {
+    const s = m.sides[i], ai = s.ai;
+    if (ai.rhythm === 'bursts') {
+      ai.phaseT += dt;
+      const len = ai.phase ? 900 : 1600;
+      if (ai.phaseT >= len) { ai.phaseT = 0; ai.phase = ai.phase ? 0 : 1; }
+      if (ai.phase) return; // pausing
+    }
+    ai.acc += dt;
+    let guard = 0;
+    while (ai.acc >= ai.wait && guard++ < 20 && !s.crashed && m.state === 'play') {
+      ai.acc -= ai.wait;
+      const speed = ai.rhythm === 'bursts' ? ai.cps * 1.55 : ai.cps;
+      const jitter = ai.rhythm === 'uneven' ? 0.55 + s.r() * 0.9 : 0.85 + s.r() * 0.3;
+      ai.wait = (1000 / speed) * jitter;
+      const want = expected(s);
+      if (want === 'Enter' && s.li + 1 < s.fn.lines.length) ai.wait += 120; // reads the next line
+      if (s.r() < ai.err && want !== 'Tab') key(m, i, wrongKey(s) === want ? '~' : wrongKey(s), false);
+      else key(m, i, want, false);
+    }
+  }
+
+  /* Advance dt ms. Inputs that arrived since the last tick resolve together; crashes are checked after. */
+  function tick(m, dt) {
+    if (m.state === 'over') return;
+    if (m.state === 'countdown') {
+      m.t += dt;
+      if (m.t >= RULES.countdownMs) { m.state = 'play'; m.t = 0; m.sides.forEach((s) => startFunction(m, s)); m.events.push({ type: 'go' }); }
+      return;
+    }
+    m.t += dt;
+    m.sides.forEach((s, i) => { if (s.ai && !s.crashed) aiStep(m, i, dt); });
+    for (const s of m.sides) {
+      if (s.crashed) continue;
+      addLoad(s, (m.rate * dt) / 1000);
+      const j = s.timed.jobs;
+      while (j && j.next <= j.until && j.next <= m.t) { j.next += 1000; hostile(m, s, RULES.jobsPerSec, 'jobs'); }
+    }
+    const crashed = m.sides.filter((s) => !s.crashed && s.load >= RULES.max);
+    crashed.forEach((s) => { s.crashed = true; m.events.push({ type: 'crash', side: m.sides.indexOf(s) }); });
+    if (m.mode === 'assignment') {
+      const a = m.assign, s = m.sides[0];
+      if (s.crashed) return end(m, { winner: -1, reason: 'crash' });
+      if (a.done >= a.quota) return end(m, { winner: 0, reason: 'quota' });
+      if (a.left != null) { a.left -= dt; if (a.left <= 0) { a.left = 0; return end(m, { winner: -1, reason: 'deadline' }); } }
+      return;
+    }
+    const down = m.sides.map((s) => s.crashed);
+    if (down[0] && down[1]) return end(m, { winner: null, reason: 'double' });
+    if (down[0] || down[1]) return end(m, { winner: down[0] ? 1 : 0, reason: 'crash' });
+  }
+  function end(m, result) { m.state = 'over'; m.result = result; m.events.push({ type: 'over', result }); }
+
+  const api = { RULES, LANG, EFFECTS, OFFENSIVE, rng, hash, lead, cost, byEffect, makeSide, makeMatch, key, tick, expected };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.Engine = api;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Panic State</title>
+<meta name="description" content="A split-screen typing puzzler about keeping your machine alive.">
+<meta name="theme-color" content="#0a1116">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+ <!-- TITLE -->
+ <section class="screen" id="s-title" data-bg="arcade">
+  <div class="title-wrap">
+   <img class="logo" src="assets/menu/logo.png" alt="Panic State">
+   <nav class="menu" aria-label="Main menu">
+    <button class="btn" data-go="campaign" data-key="c">Campaign</button>
+    <button class="btn" data-go="versus" data-key="v">Versus</button>
+    <button class="btn" data-go="settings" data-key="s">Settings</button>
+    <button class="btn" data-go="help" data-key="h">How to play</button>
+   </nav>
+  </div>
+  <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CONFIRM</span></footer>
+ </section>
+
+ <!-- VERSUS SELECT -->
+ <section class="screen" id="s-versus" data-bg="versus" hidden>
+  <header class="rail head"><b>PANIC STATE</b><span>VERSUS / CHARACTER SELECT</span></header>
+  <div class="vs-panels">
+   <div class="frame vs-panel" data-p="0"><img class="pose" alt=""><div class="vs-info"><h2></h2><p class="os"></p><button class="btn lang"></button><button class="btn outfit" hidden>Outfit</button><p class="who">YOU</p></div></div>
+   <div class="frame vs-panel" data-p="1"><img class="pose" alt=""><div class="vs-info"><h2></h2><p class="os"></p><button class="btn lang"></button><button class="btn outfit" hidden>Outfit</button><p class="who">AI RIVAL</p></div></div>
+  </div>
+  <div class="roster" id="roster"></div>
+  <div class="vs-actions"><button class="btn" id="vs-back" data-key="b">Back</button><button class="btn" id="vs-random" data-key="r">Random rival</button><button class="btn warm" id="vs-start" data-key="f">Fight</button></div>
+  <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CONFIRM</span><span><kbd>B</kbd> BACK</span></footer>
+ </section>
+
+ <!-- CAMPAIGN -->
+ <section class="screen" id="s-campaign" data-bg="academy" hidden>
+  <header class="rail head"><b>PANIC STATE</b><span>CAMPAIGN</span></header>
+  <div class="camp">
+   <div class="frame camp-list"><h3>CHAPTERS</h3><div id="chapters"></div></div>
+   <div class="frame warm camp-card">
+    <h2 id="ch-name"></h2>
+    <p class="ch-sub" id="ch-sub"></p>
+    <p class="ch-next" id="ch-next"></p>
+    <div class="levels" id="levels"></div>
+    <div class="camp-btns"><button class="btn warm" id="ch-go" data-key="enter">Continue</button><button class="btn" id="ch-char" data-key="o">Character</button><button class="btn" id="camp-back" data-key="b">Back</button></div>
+   </div>
+  </div>
+  <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CONFIRM</span><span><kbd>B</kbd> BACK</span></footer>
+ </section>
+
+ <!-- SETTINGS -->
+ <section class="screen" id="s-settings" data-bg="arcade" hidden>
+  <header class="rail head"><b>PANIC STATE</b><span>SETTINGS</span></header>
+  <div class="frame set-panel"><h2>Display &amp; input</h2><div id="set-rows"></div>
+   <div class="set-btns"><button class="btn" id="set-log">Copy match log</button><button class="btn" id="set-reset">Reset progress</button><button class="btn" id="set-back" data-key="b">Back</button></div></div>
+  <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CHANGE</span><span><kbd>B</kbd> BACK</span></footer>
+ </section>
+
+ <!-- HELP -->
+ <section class="screen" id="s-help" data-bg="academy" hidden>
+  <header class="rail head"><b>PANIC STATE</b><span>HOW TO PLAY</span></header>
+  <div class="frame help-panel" tabindex="0">
+   <h2>Keep your machine alive</h2>
+   <p>Your machine's load climbs every second, and at 100% it crashes. You bring it down by typing the function on screen exactly as shown. Each finished function clears load and then fires its effect, so typing fast and cleanly is how you survive.</p>
+   <p>The block caret always sits on the next key. Type the character under it, press <kbd>Tab</kbd> to cross one step of indentation at the start of a line, and press <kbd>Enter</kbd> at the end of each line. A wrong key adds 2 load and leaves the caret where it was, so just type the right one. On a phone the indentation is skipped for you (you can change that in Settings).</p>
+   <h3>Effects</h3>
+   <p><b>Packet Flood</b> adds 12 load to your rival. <b>Display Jitter</b> shakes their screen for five seconds, although their code and caret stay put. <b>Background Jobs</b> add 3 load a second to them for four seconds. <b>Garbage Collection</b> clears 10 extra load from your own machine.</p>
+   <p>Jitter and jobs share a six-second cooldown on the machine they hit. Sending one while it is blocked delivers 4 load instead, so it is never wasted.</p>
+   <h3>Languages</h3>
+   <p>Each language changes the rhythm. Python clears 4 extra on a clean function but punishes indentation slips. JavaScript's jitter also deals 4 load, but its functions clear only 10. Java clears 16 while its floods hit for 9. Go clears 7 extra on every third clean function in a row. C floods hit for 16, but every wrong key costs 3. Rust blunts the next hit by 4 after a clean function.</p>
+   <h3>Modes</h3>
+   <p>In the campaign you work through seven chapters. Levels 1 to 9 are assignments where you finish a quota of functions before the clock runs out, and level 10 is a duel against the chapter's boss. In Versus you pick any two characters and languages and play against the computer. Rounds are first to two wins.</p>
+   <button class="btn" id="help-back" data-key="b">Back</button>
+  </div>
+ </section>
+
+ <!-- GAME -->
+ <section class="screen" id="s-game" hidden>
+  <header class="rail head"><b>PANIC STATE</b><span id="g-mode"></span><button class="btn mini" id="g-pause" title="Pause (Esc)">II</button></header>
+  <div class="arena" id="arena">
+   <section class="pane" data-side="0"><div class="room"></div><div class="glass"></div>
+    <div class="plate"></div><div class="fxnow"></div><div class="code"></div><div class="next"></div>
+    <div class="sprite"></div><div class="badges"></div><div class="result" hidden></div></section>
+   <div class="meter" data-m="0"><b class="val"></b><div class="track"></div><div class="side-alerts"></div><span class="mlabel"></span></div>
+   <div class="meter" data-m="1"><b class="val"></b><div class="track"></div><div class="side-alerts"></div><span class="mlabel"></span></div>
+   <section class="pane" data-side="1"><div class="room"></div><div class="glass"></div>
+    <div class="plate"></div><div class="fxnow"></div><div class="code"></div><div class="next"></div>
+    <div class="sprite"></div><div class="badges"></div><div class="result" hidden></div>
+    <div class="brief" hidden></div></section>
+  </div>
+  <div class="mbrief" id="mbrief" hidden></div>
+  <div class="count" id="count" hidden></div>
+  <footer class="rail foot" id="g-foot"></footer>
+  <textarea id="kb" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here" enterkeyhint="enter"></textarea>
+ </section>
+
+ <!-- MODAL (dialogue, pause, results) -->
+ <div class="veil" id="veil" hidden><div class="frame modal" id="modal" role="dialog" aria-modal="true"></div></div>
+ <div class="toast" id="toast" hidden></div>
+</div>
+<script src="js/packs/python.js"></script>
+<script src="js/packs/javascript.js"></script>
+<script src="js/packs/java.js"></script>
+<script src="js/packs/go.js"></script>
+<script src="js/packs/c.js"></script>
+<script src="js/packs/rust.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

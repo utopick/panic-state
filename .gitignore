@@ -1,0 +1,5 @@
+.DS_Store
+# source art: the game ships the compressed copies in assets/
+Panic-State-Atlas.html
+resources/
+.venv/
