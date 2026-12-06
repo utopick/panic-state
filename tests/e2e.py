@@ -14,7 +14,7 @@ fails = []
 
 def driver(w, h, mobile=False):
     o = webdriver.ChromeOptions()
-    o.add_argument('--headless=new'); o.add_argument('--mute-audio'); o.add_argument(f'--user-data-dir={profile}/{w}')
+    o.add_argument('--headless=new'); o.add_argument('--mute-audio'); o.add_argument('--autoplay-policy=no-user-gesture-required'); o.add_argument(f'--user-data-dir={profile}/{w}')
     o.add_argument(f'--window-size={w},{h}')
     if mobile:
         o.add_experimental_option('mobileEmulation', {'deviceMetrics': {'width': w, 'height': h, 'pixelRatio': 3, 'touch': True}})
@@ -58,6 +58,7 @@ try:
     type_function(d, 1)
     check(d.execute_script('return window.__panic.G.m.sides[0].stats.functions') >= 1, 'a function typed with key events completes')
     shot(d, 'desktop-versus-play')
+    check(d.execute_script('return window.__panic.audioState()') == 'running', 'the soundtrack plays')
     d.execute_script('window.__panic.G.m.sides[1].load = 99.9')
     time.sleep(.6)
     check(d.execute_script('return window.__panic.G.over') is True, 'the rival crashes at 100')

@@ -100,63 +100,10 @@
     fitCode();
   }
 
-  /* ---------- sound (WebAudio, synthesized) ---------- */
-  const Audio = (() => {
-    let ctx, master, sfx, mus, timer, step = 0;
-    function init() {
-      if (ctx) return;
-      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-      master = ctx.createGain(); master.connect(ctx.destination);
-      sfx = ctx.createGain(); sfx.connect(master); mus = ctx.createGain(); mus.connect(master);
-      vol();
-    }
-    function vol() { if (!ctx) return; sfx.gain.value = S.sfx / 100 * .6; mus.gain.value = S.music / 100 * .22; }
-    function tone(f, d, type = 'sine', g = .2, to = sfx, when = 0, slide) {
-      if (!ctx) return;
-      const t = ctx.currentTime + when, o = ctx.createOscillator(), a = ctx.createGain();
-      o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
-      a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + d);
-      o.connect(a); a.connect(to); o.start(t); o.stop(t + d + .02);
-    }
-    function noise(d, g = .2, hp = 2000, when = 0) {
-      if (!ctx) return;
-      const t = ctx.currentTime + when, n = ctx.sampleRate * d, b = ctx.createBuffer(1, n, ctx.sampleRate), ch = b.getChannelData(0);
-      for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain();
-      f.type = 'highpass'; f.frequency.value = hp; s.buffer = b;
-      a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + d);
-      s.connect(f); f.connect(a); a.connect(sfx); s.start(t);
-    }
-    const fx = {
-      key: () => noise(.025, .12, 3500), err: () => tone(110, .12, 'square', .12),
-      done: () => { tone(660, .12, 'triangle', .18); tone(990, .18, 'triangle', .16, sfx, .08); },
-      send: () => tone(900, .3, 'sawtooth', .08, sfx, 0, 120), hit: () => { tone(90, .25, 'sine', .35); noise(.08, .1, 600); },
-      gc: () => tone(300, .3, 'sine', .14, sfx, 0, 900), block: () => tone(200, .1, 'square', .08),
-      crash: () => { noise(.8, .3, 200); tone(400, .9, 'sawtooth', .12, sfx, 0, 40); },
-      beep: (hi) => tone(hi ? 1320 : 660, .12, 'square', .1), win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .25, 'triangle', .15, sfx, i * .12)),
-      ui: () => tone(1200, .03, 'square', .04),
-    };
-    // music: a small minor-key loop; tension raises the hats and filter with the higher load
-    const BASS = [45, 45, 52, 45, 48, 48, 43, 43], ARP = [69, 72, 76, 72, 69, 72, 74, 71];
-    let tension = 0;
-    function music(on) {
-      init(); if (!ctx) return;
-      clearInterval(timer); timer = null;
-      if (!on) return;
-      let next = ctx.currentTime + .1; const spb = 60 / 92 / 2;
-      timer = setInterval(() => {
-        while (next < ctx.currentTime + .25) {
-          const b = step % 16, bar = Math.floor(step / 16) % 8, mid = (n) => 440 * Math.pow(2, (n - 69) / 12);
-          const when = next - ctx.currentTime;
-          if (b % 4 === 0) tone(mid(BASS[bar]), spb * 3.6, 'triangle', .5, mus, when);
-          if (b % 2 === 0) tone(mid(ARP[(b / 2 + bar) % 8] + 12 * (b > 7 ? 0 : 0)), spb * .9, 'sine', .12 + tension * .1, mus, when);
-          if (tension > .3 && b % 2 === 1) { const t = ctx.currentTime + when; const s = ctx.createOscillator(), g = ctx.createGain(); s.type = 'square'; s.frequency.value = 7000; g.gain.setValueAtTime(.02 * tension, t); g.gain.exponentialRampToValueAtTime(.0001, t + .03); s.connect(g); g.connect(mus); s.start(t); s.stop(t + .05); }
-          next += spb; step++;
-        }
-      }, 60);
-    }
-    return { init, vol, fx: new Proxy(fx, { get: (o, k) => () => { if (ctx && ctx.state === 'suspended') ctx.resume(); (o[k] || (() => {}))(); } }), music, set tension(v) { tension = v; }, get ctx() { return ctx; } };
-  })();
+  /* ---------- sound: js/audio.js ---------- */
+  const Audio = window.PanicAudio(S);
+  const firstGesture = () => { Audio.init(); if (screen !== 'game') Audio.music('menu'); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
+  addEventListener('pointerdown', firstGesture); addEventListener('keydown', firstGesture);
 
   /* ---------- screens and menus ---------- */
   let screen = 'title';
@@ -395,7 +342,7 @@
     G.anim = sides.map(() => ({ clip: 'normal', f: 0, t: 0, once: null, hold: false }));
     G.paused = false; G.last = performance.now(); G.over = false; G.stamp = false;
     show('game'); prepPanes(); renderAll(); focusKb();
-    Audio.music(true);
+    Audio.music(G.kind === 'level' && G.level === 10 ? 'boss' : 'battle');
     if (!running) { running = true; requestAnimationFrame(loop); }
   }
 
@@ -570,7 +517,7 @@
         case 'blocked': if (i === 0 || i === 1) Audio.fx.block(); break;
         case 'gc': flash(i, 'gc', 700); Audio.fx.gc(); break;
         case 'crash': Audio.fx.crash(); break;
-        case 'go': Audio.fx.beep(true); $('#count').hidden = true; dirty = new Set([0, 1]); break;
+        case 'go': Audio.fx.go(); $('#count').hidden = true; dirty = new Set([0, 1]); break;
         case 'over': roundOver(ev.result); break;
       }
     }
@@ -601,7 +548,7 @@
     const c = $('#count'); c.hidden = false;
     const fx = G.m.sides.map((s, i) => `<p style="color:${i ? 'var(--amber)' : 'var(--teal)'}">${esc(CHARS[G.cfg[i].char].name)} opens with ${esc(E.EFFECTS[s.next.effect].name)}</p>`).join('');
     c.innerHTML = `<b>${n}</b>${fx}`;
-    Audio.fx.beep(false);
+    Audio.fx.beep();
   }
 
   /* ---------- input ---------- */
@@ -642,7 +589,7 @@
     $('#p-retry', m).onclick = () => { closeModal(); G.wins = [0, 0]; G.round = 1; beginRound(); };
     $('#p-quit', m).onclick = () => { closeModal(); quit(); };
   }
-  function quit() { const k = G && G.kind; G = null; Audio.music(false); kb.blur(); open(k === 'level' ? 'campaign' : k === 'versus' ? 'versus' : 'title'); }
+  function quit() { const k = G && G.kind; G = null; Audio.music('menu'); kb.blur(); open(k === 'level' ? 'campaign' : k === 'versus' ? 'versus' : 'title'); }
 
   /* ---------- round and match end ---------- */
   function logMatch(result) {
@@ -730,7 +677,7 @@
     const md = modal(`<h2>${won ? 'You win the match' : CHARS[G.cfg[1].char].name + ' wins the match'}</h2><p>${G.wins[0]}–${G.wins[1]}. ${esc(statLine(m.sides[0]))}</p><div class="row"><button class="btn warm" id="r-again">Rematch</button><button class="btn" id="r-menu" data-close>Change characters</button><button class="btn" id="r-title">Title</button></div>`);
     $('#r-again', md).onclick = () => { closeModal(); startVersus(); };
     $('#r-menu', md).onclick = () => { closeModal(); quit(); };
-    $('#r-title', md).onclick = () => { closeModal(); G = null; Audio.music(false); show('title'); };
+    $('#r-title', md).onclick = () => { closeModal(); G = null; Audio.music('menu'); show('title'); };
   }
 
   /* ---------- viewport (soft keyboard) ---------- */
@@ -748,5 +695,5 @@
   /* ---------- start ---------- */
   applySettings(); vh(); show('title');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__panic = { E, get G() { return G; }, startLevel, startVersus, P, S }; // for the end-to-end test
+  window.__panic = { audioState: () => Audio.ctx && Audio.ctx.state, E, get G() { return G; }, startLevel, startVersus, P, S }; // for the end-to-end test
 })();
