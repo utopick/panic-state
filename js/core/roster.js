@@ -16,7 +16,7 @@
     alma:  { name: 'Alma', os: 'Haiku', facing: 'right', lang: 'c', crash: 'KERNEL DEBUGGER', special: 'FATAL HAIKU', accent: '#FF706A', skin: [12, 45, .12, .75, .18, .88] },
     dev:   { name: 'Dev', os: 'FreeBSD', facing: 'right', lang: 'go', crash: 'KERNEL TRAP', special: 'FORK BOMB', accent: '#59C9F0' },
     mei:   { name: 'Mei', os: 'BeOS', facing: 'right', lang: 'javascript', crash: 'KERNEL DEBUG LAND', special: 'BEBOX BLITZ', accent: '#8FE0A2' },
-    nico:  { name: 'Nico', os: 'GameOS', facing: 'right', lang: 'prompt', crash: 'BLUE SCREEN OF VIBES', special: 'VIBE CHECK', accent: '#C6DA58', rhythm: 'bursts' }, // placeholder, the owner will name it (os and crash)
+    nico:  { name: 'Nico', os: 'GameOS', facing: 'right', lang: 'prompt', crash: 'BLUE SCREEN OF VIBES', special: 'MAKE NO MISTAKES', accent: '#C6DA58', rhythm: 'bursts' },
     shopkeeper: { name: 'Shopkeeper', os: 'DOS', facing: 'right', lang: 'c', crash: 'SYSTEM HALTED', special: 'FORMAT C:', accent: '#D0A9ED' },
   };
   const ROSTER = Object.keys(CHARS);
