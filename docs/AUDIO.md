@@ -38,24 +38,32 @@ Names the game does not know are ignored, and `node --test tests/` fails if the 
 
 | Name | When it plays |
 |---|---|
-| `key` | each correct key you type |
-| `err` | a wrong key you type |
+| `key` | each correct letter or symbol you type (a mechanical click that changes a little on every press) |
+| `space` | a correct space or Tab you type (a lower thock) |
+| `enter` | a correct Enter that starts a new line (the heaviest key) |
+| `err` | a wrong key you type (a short low glitch buzz) |
 | `done` | you finish a function |
 | `send` | either side finishes a function whose effect hits the rival (not in assignments, not garbage collection) |
 | `shot` | a volley of bullets leaves a pane |
-| `hit` | a volley or jitter lands on you |
+| `hit` | a volley or jitter lands on you; the synth (and a file) gets louder with the damage |
 | `gc` | either side runs Garbage Collection |
 | `block` | an effect arrives while the target's cooldown blocks it |
 | `combo` | a chain cut-in appears; a recorded file is played slightly faster for longer chains |
+| `special` | a special (super move) fires: a charge, then the impact |
 | `crash` | a machine reaches 100% load |
 | `beep` | each second of the countdown before a round |
 | `go` | the round starts |
-| `win` | you win a round or finish an assignment |
+| `win` | you finish an assignment |
+| `fanfare` | the WINNER banner when you win a round (about 2 seconds) |
+| `match-fanfare` | the MATCH banner when you win the match (about 4 seconds) |
+| `lose` | you lose a round or the match |
+| `timeup` | the round timer runs out (a buzzer, with the TIME UP banner) |
+| `type` | each letter the round-end banners type in |
 | `ui` | a menu button, chip or setting is pressed |
 
 ## Making the files
 
-Ogg Vorbis (`.ogg`) or MP3 (`.mp3`) at 44.1 kHz work in every current browser, and WAV works too, although it is large. Keep effects short and trimmed so they start right on the first sample, because `key` plays on every keystroke. Songs should loop cleanly, either from end to start or between `loopStart` and `loopEnd`.
+Ogg Vorbis (`.ogg`) or MP3 (`.mp3`) at 44.1 kHz work in every current browser, and WAV works too, although it is large. Keep effects short and trimmed so they start right on the first sample, because `key`, `space` and `enter` play on every keystroke. Those three and `type` are played at a slightly different speed each time, so one recorded click still sounds like a real keyboard. Songs should loop cleanly, either from end to start or between `loopStart` and `loopEnd`.
 
 For loudness, aim for about -16 LUFS for songs and keep peaks below -1 dBFS, and make effects sit at a similar level to the synth's ones so the Music and Effects volume settings still balance. Both settings apply to files exactly as they apply to the synth. The one difference is that a recorded song does not change with your load: the synth opens its filter and adds parts as the pressure rises, and a file plays as it is.
 

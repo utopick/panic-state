@@ -257,7 +257,7 @@
     const accent = (i) => (G.cfg[i] ? CHARS[G.cfg[i].char].accent : '#FF655B');
     function caretXY(i) { const c = $('.code .cur', panes[i]); if (!seen(c)) return null; const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }
     function struck(i, amount, why) {        // what the target sees when a volley lands
-      flash(i, 'hit', 380); play(i, 'ohno'); tilt(i); if (i === 0) audio.fx.hit();
+      flash(i, 'hit', 380); play(i, 'ohno'); tilt(i); if (i === 0) audio.fx.hit(amount);
       FX.shake(seen(panes[i]) ? panes[i] : meters[i], Math.min(16, 4 + amount * .6));
       const b = meters[i].getBoundingClientRect(); FX.float(b.left + b.width / 2, b.top + b.height * .4, '+' + Math.round(amount), why === 'combo' ? 'combo' : 'dmg');
     }
@@ -267,12 +267,18 @@
       FX.volley(anchor(from), seen(panes[to]) ? panes[to] : meters[to], pat, accent(from), n, then);
     }
 
+    // Which key sound the press just made, read from where the caret landed: Enter starts a line, Tab and space thock.
+    function keySound(s) {
+      const ln = s.fn && s.fn.lines[s.li]; if (!ln) return 'key';
+      const lead = ln.length - ln.trimStart().length;
+      return s.col === 0 || (s.col <= lead && s.autoIndent) ? 'enter' : s.col <= lead || ln[s.col - 1] === ' ' ? 'space' : 'key';
+    }
     function drain() {
       const m = G.m; let dirty = new Set();
       for (const ev of m.events.splice(0)) {
         const i = ev.side, human = i === 0;
         switch (ev.type) {
-          case 'key': dirty.add(i); if (human) audio.fx.key();
+          case 'key': dirty.add(i); if (human) audio.fx[keySound(m.sides[0])]();
             G.hits[i]++; if (G.hits[i] % 10 === 0) hitCount(i);
             { const c = caretXY(i); if (c) FX.spark(c[0], c[1], accent(i), human ? 4 : 2, 120); } break;
           case 'error': dirty.add(i); if (human) audio.fx.err(); flashCaret(i);
@@ -289,7 +295,8 @@
             audio.fx.go(); dirty.add(i); break;
           case 'overdrive': if (human) { const b = meters[0].getBoundingClientRect(); FX.float(b.left + b.width / 2, b.bottom - 40, 'SUPER READY', 'clean'); audio.fx.go(); } break;
           case 'special': superMove(i, ev); break;
-          case 'hit': if (ev.why === 'special') break; // superMove lands it
+          case 'hit': if (ev.amount > 0) (m.hurt = m.hurt || [])[i] = true; // for PERFECT
+            if (ev.why === 'special') break; // superMove lands it
             if (ev.why === 'jobs') { FX.shake(meters[i], 3, 120); break; }
             if (ev.why === 'jitter' || ev.why === 'blocked') { struck(i, ev.amount, ev.why); break; }
             volley(1 - i, i, ev.why, () => struck(i, ev.amount, ev.why)); break;
@@ -424,7 +431,7 @@
     }
 
     function roundOver(r) {
-      G.over = true; G.result = r; logMatch(r);
+      G.over = true; G.result = r; G.overAt = performance.now(); logMatch(r);
       renderMeters(); renderBadges(); renderTimer();
       panes.forEach((p) => p.classList.remove('jitter'));
       const m = G.m;
@@ -444,13 +451,30 @@
         play(i, won ? 'vkb' : r.winner == null || !won ? 'dkb' : 'vkb', true);
         showResult(i, won, won ? `${CHARS[G.cfg[i].char].name} wins` : null);
       });
-      if (r.winner === 0) audio.fx.win();
+      roundBanners(r, matchDone);
       $('#g-mode').textContent = (r.reason === 'time' ? (r.winner == null ? 'TIME · DRAW' : 'TIME') : r.winner == null ? 'DOUBLE CRASH · DRAW' : 'ROUND OVER') + ` · ${G.wins[0]}–${G.wins[1]}`;
       if (matchDone && G.kind === 'level' && G.wins[0] >= 2) {
         G.before = app.unlocks(); // beating the last boss unlocks HALCYON: continueAfter shows the card once
         const ch = CHAPTERS[G.chapter]; P.done[ch.id] = 10; P.unlocked = Math.max(P.unlocked, Math.min(7, G.chapter + 2)); if (G.chapter === 6) P.unlocked = 8; saveP();
       }
       $('#g-foot').innerHTML = `<span><kbd>ENTER</kbd> ${matchDone ? 'FINISH' : 'NEXT ROUND'}</span>`;
+    }
+
+    /* The round-end banners (js/adapters/fx.js): SYSTEM FAILURE on a crashed side, TIME UP across the arena, then WINNER
+       with the fanfare over the winner's pane (on a phone, the one pane), or DRAW, or at the end of the match the big
+       MATCH banner with the match fanfare. The human losing hears the lose sting instead. */
+    function roundBanners(r, matchDone) {
+      const w = r.winner, host = (i) => (seen(panes[i]) ? panes[i] : panes[0]), tick = () => audio.fx.type();
+      const ac = (i) => { const c = G.cfg[i]; return art.accent ? art.accent(c.char, c.alt) : accent(i); }, name = (i) => CHARS[G.cfg[i].char].name;
+      let at = 0;
+      if (r.reason === 'time') { FX.banner($('#arena'), { kind: 'time', text: 'TIME UP', accent: '#FFD36B', tick, start: () => audio.fx.timeup() }); at = 1000; }
+      else if (w != null && seen(panes[1 - w])) { FX.banner(panes[1 - w], { kind: 'fail', text: 'SYSTEM FAILURE', tick }); at = host(w) === panes[1 - w] || matchDone ? 1100 : 250; }
+      if (w === 1) audio.fx.lose();
+      const sound = (k) => () => { if (w === 0) audio.fx[k](); };
+      if (w == null) FX.banner($('#arena'), { kind: 'draw', text: 'DRAW', accent: '#cbd6d3', tick, at });
+      else if (matchDone) FX.banner($('#arena'), { kind: 'match', kicker: 'MATCH', text: `${name(w)} WINS`, sub: `${G.wins[w]}–${G.wins[1 - w]}`, accent: ac(w), tick, at, start: sound('match-fanfare') });
+      else FX.banner(host(w), { kind: 'win', text: 'WINNER', name: name(w), accent: ac(w), tick, at, start: sound('fanfare'),
+        sub: !(G.m.hurt || [])[w] ? 'PERFECT' : r.reason === 'time' ? 'TIME' : `ROUND ${G.round}` });
     }
 
     // On phones only your pane shows, so it carries the defeated machine's crash card (yours or the rival's).
@@ -476,7 +500,8 @@
     }
 
     function continueAfter() {
-      if (!G || !G.over || modalOpen()) return;
+      if (!G || !G.over || modalOpen() || performance.now() - G.overAt < 400) return; // the key that ended the round cannot skip it
+      FX.clearBanners();
       const m = G.m, r = G.result;
       if (m.mode === 'assignment') {
         const win = r.winner === 0, ch = CHAPTERS[G.chapter], n = G.level;

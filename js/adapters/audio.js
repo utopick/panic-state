@@ -240,35 +240,108 @@
     }
 
     /* ---- effects ---- */
-    function blip(f, d, type = 'square', g = .2, when = 0, slide) {
-      if (!ctx) return;
-      const t = ctx.currentTime + when, a = ctx.createGain(), o = osc(type, f, t, t + d + .02, a);
-      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
-      a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); a.connect(sfx);
+    // Everything below plays on the sfx bus; `grit` is a hard tanh drive in front of it for the thuds and crunches.
+    let grit = null;
+    const now = () => ctx.currentTime, wob = (v) => 1 + (Math.random() - .5) * 2 * v; // wob(.08): ±8% per press
+    function drive() {
+      if (grit) return grit;
+      grit = ctx.createWaveShaper(); const c = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) c[i] = Math.tanh(5 * (i / 511.5 - 1)) * .8;
+      grit.curve = c; grit.connect(sfx); return grit;
     }
-    const hiss = (d, g, hp) => ctx && noise(ctx.currentTime, d, 'highpass', hp, .7, g, sfx);
+    function blip(f, d, type = 'square', g = .2, when = 0, slide, out = sfx) {
+      if (!ctx) return;
+      const t = now() + when, a = ctx.createGain(), o = osc(type, f, t, t + d + .02, a);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+      a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); a.connect(out);
+      return o;
+    }
+    const hiss = (d, g, hp) => ctx && noise(now(), d, 'highpass', hp, .7, g, sfx);
+    const burst = (when, d, type, f, q, g, out = sfx) => ctx && noise(now() + when, d, type, f, q, g, out);
+    // a falling sine body, the low end of a key, a hit or an impact
+    const thud = (when, f0, f1, d, g, out = sfx) => blip(f0, d, 'sine', g, when, f1, out);
+    // a held chip note with an envelope and a little vibrato on long ones
+    function note(n, when, len, type = 'p25', g = .1, out = sfx) {
+      if (!ctx) return;
+      const t = now() + when, a = gain(out); env(a, t, .004, g, .08, .7, .08, t + len);
+      const o = osc(type, hz(n), t, t + len + .12, a);
+      if (len > .3) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 6.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(20, t + .25); l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(t + len + .12); }
+    }
+    const roll = (from, n, gap, g) => { for (let k = 0; k < n; k++) burst(from + k * gap, .06, 'highpass', 1100, .6, g * (.5 + k / n * .5)); };
+    const cymbal = (when, d, g) => burst(when, d, 'highpass', 6000, .5, g);
+    // a short fanfare phrase: [time in 16ths, note, length in 16ths]; harmony a third (or a sixth) below in the thin pulse
+    function phrase(events, sx, g = .11, harm = -4) {
+      for (const [at, n, l] of events) { note(n, at * sx, l * sx * .92, 'p25', g); if (harm) note(n + harm, at * sx, l * sx * .92, 'p12', g * .55); }
+    }
     const FX = {
-      key: () => hiss(.02, .1, 5000), err: () => { blip(110, .07, 'square', .1); blip(92, .1, 'square', .1, .07); },
-      done: () => { blip(988, .06, 'p25', .14); blip(1319, .2, 'p25', .14, .06); },
-      send: () => blip(1200, .25, 'p12', .12, 0, 150), hit: () => { blip(160, .25, 'triangle', .4, 0, 40); hiss(.1, .14, 800); },
+      // a mechanical keyboard: a bright click transient and a small body, a little different on every press
+      key: () => { const r = wob(.08), v = .75 + Math.random() * .25; burst(0, .012, 'bandpass', 4300 * r, 1.1, .2 * v); thud(0, 520 * r, 210, .028, .1 * v); blip(2300 * r, .01, 'p12', .018 * v); },
+      space: () => { const r = wob(.06), v = .8 + Math.random() * .2; burst(0, .02, 'lowpass', 2200 * r, .8, .16 * v); thud(0, 260 * r, 95, .07, .2 * v); }, // Tab and space: thock
+      enter: () => { const r = wob(.05); burst(0, .016, 'bandpass', 3000 * r, 1, .22); thud(0, 190 * r, 58, .11, .3); burst(.045, .01, 'bandpass', 3600 * r, 1.2, .08); }, // heavier, with the key's return
+      err: () => { const o = drive(); blip(62, .13, 'sawtooth', .16, 0, 48, o); blip(66, .13, 'square', .1, 0, 51, o); burst(0, .05, 'bandpass', 1500, 2, .14); burst(.06, .04, 'bandpass', 900, 3, .1); },
+      done: () => { [83, 88, 95].forEach((n, i) => blip(hz(n), i === 2 ? .22 : .06, 'p25', .13, i * .045)); blip(hz(100), .18, 'p12', .05, .09); burst(.09, .12, 'highpass', 8000, .5, .05); },
+      send: () => { blip(2600, .14, 'square', .1, 0, 110); blip(1300, .14, 'p12', .08, 0, 70); burst(0, .03, 'highpass', 3000, .7, .12); thud(0, 160, 60, .08, .18); },
+      shot: () => { const r = wob(.06); blip(1900 * r, .055, 'p12', .05, 0, 500); burst(0, .015, 'highpass', 5000, .7, .04); },
+      hit: (amount = 10) => { // a distorted thud and a short noise burst, heavier with the damage
+        const k = Math.min(1.6, Math.max(.6, amount / 12)), o = drive();
+        thud(0, 150, 36, .22 + k * .08, .5 * k, o); burst(0, .09 + k * .04, 'lowpass', 1400, .7, .22 * k); burst(0, .02, 'highpass', 3000, .7, .12 * k);
+      },
       gc: () => blip(300, .25, 'p25', .1, 0, 1200), block: () => { blip(220, .05, 'square', .07); blip(180, .06, 'square', .07, .05); },
-      crash: () => { hiss(.9, .3, 200); blip(400, .9, 'square', .1, 0, 40); },
+      crash: () => { // a boom, then the machine falls apart: a stepped falling square through the drive and a closing noise wash
+        const o = drive(); thud(0, 120, 28, .7, .7, o); burst(0, 1.3, 'lowpass', 2600, 1.5, .32);
+        [0, .09, .2, .34, .5, .68].forEach((w, i) => blip(420 / (1 + i * .55), .12, 'square', .12, w, 380 / (1 + i * .7), o));
+        burst(.05, .5, 'bandpass', 700, 4, .18); cymbal(0, .9, .07);
+      },
+      special: () => { // a rising charge, then the impact lands
+        const t = now(), a = gain(sfx), o = osc('sawtooth', 160, t, t + .6, a); o.frequency.exponentialRampToValueAtTime(1500, t + .55);
+        a.gain.setValueAtTime(.001, t); a.gain.exponentialRampToValueAtTime(.09, t + .5); a.gain.exponentialRampToValueAtTime(.0001, t + .58);
+        const b = gain(sfx), q = osc('p12', 320, t, t + .6, b); q.frequency.exponentialRampToValueAtTime(3000, t + .55); b.gain.setValueAtTime(.001, t); b.gain.exponentialRampToValueAtTime(.05, t + .5); b.gain.exponentialRampToValueAtTime(.0001, t + .58);
+        for (let k = 0; k < 8; k++) burst(k * .065, .04, 'highpass', 2000 + k * 900, 1, .03 + k * .008);
+        const d = drive(); thud(.58, 130, 30, .6, .75, d); burst(.58, .5, 'lowpass', 3000, .7, .3); cymbal(.58, .7, .09);
+        [62, 69, 74].forEach((n) => note(n, .58, .35, 'p25', .07));
+      },
       beep: () => blip(660, .1, 'square', .09), go: () => blip(1320, .25, 'p25', .12),
       win: () => [69, 72, 76, 81, 84, 88].forEach((n, i) => blip(hz(n), i === 5 ? .4 : .12, 'p25', .13, i * .08)),
       ui: () => blip(1200, .03, 'p12', .05),
-      shot: () => blip(1800, .05, 'p12', .04, 0, 600),
-      combo: (n = 2) => { // rising stinger, higher and brighter with the chain, capped at 6
+      combo: (n = 2) => { // rising stinger, higher and brighter with the chain (capped at 6), on a punch
         const c = Math.min(Math.max(n, 2), 6), base = 72 + (c - 2) * 2;
-        [0, 4, 7, 12, 16].slice(0, c - 1).concat(c > 4 ? [19] : []).forEach((x, i) => blip(hz(base + x), .07, c > 4 ? 'p12' : 'p25', .1, i * .045));
-        blip(hz(base + 24), .18, 'square', .06, (c - 1) * .045);
+        thud(0, 200, 50, .12, .25 + c * .03, drive()); burst(0, .04, 'highpass', 2500, .7, .1);
+        [0, 4, 7, 12, 16].slice(0, c - 1).concat(c > 4 ? [19] : []).forEach((x, i) => blip(hz(base + x), .08, c > 4 ? 'p12' : 'p25', .12, i * .04));
+        blip(hz(base + 24), .22, 'square', .07, (c - 1) * .04); if (c > 4) cymbal((c - 1) * .04, .3, .05);
       },
+      // round end: a pickup, a climb and a held B flat major chord over a snare roll (~2 s), original
+      fanfare: () => {
+        const sx = .085;
+        phrase([[0, 65, 1], [1, 65, 1], [2, 65, 1], [3, 70, 3], [6, 69, 1], [7, 70, 1], [8, 74, 2], [10, 77, 4], [14, 75, 1], [15, 74, 1]], sx);
+        [70, 74, 77, 82].forEach((n) => note(n, 16 * sx, .75, n === 82 ? 'p25' : 'p12', n === 82 ? .1 : .06));
+        note(46, 0, 3 * sx, 'triangle', .25); note(51, 3 * sx, 7 * sx, 'triangle', .25); note(53, 10 * sx, 6 * sx, 'triangle', .25); note(46, 16 * sx, .75, 'triangle', .3);
+        roll(10 * sx, 6, sx, .16); thud(16 * sx, 150, 40, .3, .5); cymbal(16 * sx, .9, .1);
+      },
+      // match end: a bigger one, ~4 s: snare roll, the theme over I IV V, then bVI bVII I and a long final chord
+      'match-fanfare': () => {
+        const sx = .09; roll(0, 6, sx * .66, .18);
+        phrase([[4, 70, 2], [6, 72, 1], [7, 74, 1], [8, 77, 3], [11, 75, 1], [12, 74, 2], [14, 72, 2],
+          [16, 75, 2], [18, 77, 1], [19, 79, 1], [20, 82, 4], [24, 81, 2], [26, 79, 2],
+          [28, 78, 3], [31, 80, 3], [34, 82, 10]], sx, .11, -5);
+        [[4, 46], [8, 46], [12, 51], [16, 51], [20, 53], [24, 53], [28, 42], [31, 44], [34, 46]].forEach(([at, n], i, a) => note(n, at * sx, ((a[i + 1] ? a[i + 1][0] : 44) - at) * sx * .9, 'triangle', .26));
+        [4, 8, 12, 16, 20, 24, 28, 31, 34].forEach((at) => thud(at * sx, 150, 40, .22, .4));
+        [12, 20, 28].forEach((at) => burst(at * sx, .1, 'highpass', 1000, .6, .14));
+        roll(28 * sx, 6, sx, .17); cymbal(4 * sx, .6, .07); cymbal(34 * sx, 1.4, .12);
+        [70, 74, 77, 86].forEach((n) => note(n, 34 * sx, 1.05, 'p12', .05));
+      },
+      lose: () => { [70, 66, 63].forEach((n, i) => note(n, i * .16, .14, 'p25', .1)); note(58, .48, .55, 'p25', .1); note(34, .48, .6, 'triangle', .28); blip(hz(58), .5, 'p12', .04, .55, hz(52)); },
+      timeup: () => { [0, .4].forEach((w, i) => { const d = i ? .55 : .3; blip(220, d, 'sawtooth', .12, w); blip(233, d, 'square', .08, w); thud(w, 90, 70, d, .2); }); },
+      type: () => { const r = wob(.1); burst(0, .008, 'highpass', 6000 * r, .8, .14); blip(2800 * r, .012, 'p12', .03); },
     };
-    // A recorded effect plays once decoded (until then the synth stands in); combo rises a little with the chain.
+    // A recorded effect plays once decoded (until then the synth stands in); combo rises a little with the chain,
+    // key presses vary their speed a little and hit is louder with the damage.
     function file(k, a) {
       const entry = FILES.sfx[k], b = entry && ctx && ready[entry.file];
       if (!b) { if (entry && ctx) load(entry); return false; }
       const src = ctx.createBufferSource(); src.buffer = b;
       if (k === 'combo') src.playbackRate.value = 1 + (Math.min(Math.max(a[0] || 2, 2), 6) - 2) * .06;
+      if (k === 'key' || k === 'space' || k === 'enter' || k === 'type') src.playbackRate.value = wob(.04); // no two presses alike
+      if (k === 'hit') { const g = ctx.createGain(); g.gain.value = Math.min(1.4, Math.max(.6, (a[0] || 12) / 12)); g.connect(sfx); src.connect(g); src.start(); return true; }
       src.connect(sfx); src.start(); return true;
     }
     const fx = new Proxy(FX, { get: (o, k) => (...a) => { if (ctx && ctx.state === 'suspended') ctx.resume(); if (!file(k, a)) (o[k] || (() => {}))(...a); } });

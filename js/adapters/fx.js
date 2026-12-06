@@ -119,6 +119,37 @@
     return d;
   };
 
+  /* Round-end banners, the fighting-game way: huge bold system-font text that types itself in with a block cursor over a
+     slanted accent bar, a glitch flash, then a name and a sub line; after a beat it shrinks to a header so the result
+     card under it stays readable. o: {text, kicker, name, sub, accent, kind: 'win'|'fail'|'time'|'draw'|'match',
+     at (ms before it starts), start() (when it starts: the caller's sound), tick() (each typed letter), keep (no shrink)}.
+     A new banner replaces the ones inside its host; fx.clearBanners() removes them all and cancels pending ones. */
+  const pending = [];
+  fx.banner = function (host, o) {
+    if (!host) return;
+    pending.push(setTimeout(() => {
+      host.querySelectorAll('.psb').forEach((e) => e.remove()); // an arena banner replaces the pane ones too
+      const rm = fx.reduced(), d = document.createElement('div'), esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+      d.className = `psb ${o.kind || 'win'}${rm ? ' still done' : ' glitch'}`; d.dataset.text = o.text;
+      d.style.setProperty('--ac', o.accent || '#FF655B'); d.style.setProperty('--n', Math.max(6, o.text.length));
+      d.innerHTML = `<div class="pbar"></div><div class="pin">${o.kicker ? `<small>${esc(o.kicker)}</small>` : ''}<b><span class="ptx"></span><i class="pcur"></i></b>`
+        + (o.name ? `<div class="pname">${esc(o.name)}</div>` : '') + (o.sub ? `<div class="psub">${esc(o.sub)}</div>` : '') + '</div>';
+      host.append(d);
+      if (o.start) o.start();
+      const tx = d.querySelector('.ptx'), settle = () => { if (!o.keep) pending.push(setTimeout(() => d.classList.add('set'), rm ? 900 : 750)); };
+      if (rm) { tx.textContent = o.text; if (o.tick) o.tick(); settle(); return; }
+      let k = 0;
+      const type = () => {
+        if (!d.isConnected) return;
+        tx.textContent = o.text.slice(0, ++k); if (o.text[k - 1] !== ' ' && o.tick) o.tick();
+        if (k < o.text.length) pending.push(setTimeout(type, o.text.length > 9 ? 45 : 65));
+        else { d.classList.add('done'); settle(); }
+      };
+      pending.push(setTimeout(type, 120)); // the bar slams in first
+    }, o.at || 0));
+  };
+  fx.clearBanners = function () { pending.splice(0).forEach(clearTimeout); document.querySelectorAll('.psb').forEach((e) => e.remove()); };
+
   fx.init = init;
   (window.PS = window.PS || {}).adapters = window.PS.adapters || {};
   window.PS.adapters.fx = fx;
