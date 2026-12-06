@@ -3,6 +3,102 @@ PACKS.rust = {
   lang: "rust", label: "Rust", indent: 4,
   functions: [
     {
+        id: "rs-half",
+        title: "half",
+        effect: "flood",
+        purpose: "Find half of a batch size.",
+        sample: "2",
+        lines: [
+            "fn half(n: usize) -> usize {",
+            "    n / 2",
+            "}"
+        ]
+    },
+    {
+        id: "rs-pair",
+        title: "pair",
+        effect: "flood",
+        purpose: "Bundle two samples into one batch.",
+        sample: "[1, 2]",
+        lines: [
+            "fn pair(a: i32, b: i32) -> [i32; 2] {",
+            "    [a, b]",
+            "}"
+        ]
+    },
+    {
+        id: "rs-flip",
+        title: "flip",
+        effect: "jitter",
+        purpose: "Flip a status light between on and off.",
+        sample: "false",
+        lines: [
+            "fn flip(on: bool) -> bool {",
+            "    !on",
+            "}"
+        ]
+    },
+    {
+        id: "rs-wobble",
+        title: "wobble",
+        effect: "jitter",
+        purpose: "Nudge a reading on each tick.",
+        sample: "4",
+        lines: [
+            "fn wobble(x: i32, n: i32) -> i32 {",
+            "    x + n % 3 - 1",
+            "}"
+        ]
+    },
+    {
+        id: "rs-is-even",
+        title: "is_even",
+        effect: "jobs",
+        purpose: "Check whether a trial number is even.",
+        sample: "true",
+        lines: [
+            "fn is_even(n: i32) -> bool {",
+            "    n % 2 == 0",
+            "}"
+        ]
+    },
+    {
+        id: "rs-not-blank",
+        title: "not_blank",
+        effect: "jobs",
+        purpose: "Check that a log field is not empty.",
+        sample: "true",
+        lines: [
+            "fn not_blank(s: &str) -> bool {",
+            "    !s.is_empty()",
+            "}"
+        ]
+    },
+    {
+        id: "rs-clear-vec",
+        title: "clear_vec",
+        effect: "gc",
+        purpose: "Empty a sample buffer.",
+        sample: "[]",
+        lines: [
+            "fn clear_vec(v: &mut Vec<i32>) {",
+            "    v.clear();",
+            "}"
+        ]
+    },
+    {
+        id: "rs-drop-last",
+        title: "drop_last",
+        effect: "gc",
+        purpose: "Remove the newest sample.",
+        sample: "[1, 2]",
+        lines: [
+            "fn drop_last(v: &mut Vec<i32>) {",
+            "    v.pop();",
+            "}"
+        ]
+    },
+    {
       id: "rs-batch-count",
       title: "batch_count",
       effect: "flood",

@@ -3,6 +3,95 @@ PACKS.python = {
     lang: "python", label: "Python", indent: 4,
     functions: [
         {
+            id: "py-first-two",
+            title: "first_two",
+            effect: "flood",
+            purpose: "Take the first two names for a study pair.",
+            sample: "['Ana', 'Ben']",
+            lines: [
+                "def first_two(names):",
+                "    return names[:2]"
+            ]
+        },
+        {
+            id: "py-split-half",
+            title: "half",
+            effect: "flood",
+            purpose: "Find the middle of a class roster.",
+            sample: "2",
+            lines: [
+                "def half(names):",
+                "    return len(names) // 2"
+            ]
+        },
+        {
+            id: "py-flip",
+            title: "flip",
+            effect: "jitter",
+            purpose: "Flip the cursor between shown and hidden.",
+            sample: "False",
+            lines: [
+                "def flip(on):",
+                "    return not on"
+            ]
+        },
+        {
+            id: "py-wobble",
+            title: "wobble",
+            effect: "jitter",
+            purpose: "Nudge a number up or down on each tick.",
+            sample: "4",
+            lines: [
+                "def wobble(x, n):",
+                "    return x + n % 3 - 1"
+            ]
+        },
+        {
+            id: "py-evens",
+            title: "evens",
+            effect: "jobs",
+            purpose: "Keep only the even seat numbers.",
+            sample: "[2, 4]",
+            lines: [
+                "def evens(nums):",
+                "    return [n for n in nums if n % 2 == 0]"
+            ]
+        },
+        {
+            id: "py-no-blanks",
+            title: "no_blanks",
+            effect: "jobs",
+            purpose: "Drop empty names from the sign-up sheet.",
+            sample: "['Ana', 'Ben']",
+            lines: [
+                "def no_blanks(names):",
+                "    return [n for n in names if n]"
+            ]
+        },
+        {
+            id: "py-clear-list",
+            title: "clear_list",
+            effect: "gc",
+            purpose: "Wipe the whiteboard list clean.",
+            sample: "[]",
+            lines: [
+                "def clear_list(items):",
+                "    items.clear()"
+            ]
+        },
+        {
+            id: "py-drop-last",
+            title: "drop_last",
+            effect: "gc",
+            purpose: "Remove the newest answer if there is one.",
+            sample: "[1, 2]",
+            lines: [
+                "def drop_last(items):",
+                "    if items:",
+                "        items.pop()"
+            ]
+        },
+        {
             id: "py-chunk-roster",
             title: "chunk_roster",
             effect: "flood",

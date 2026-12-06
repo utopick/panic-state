@@ -14,7 +14,7 @@ On a computer you see both workstations side by side with the two load bars at t
 
 ## How to play
 
-Type the character under the block caret. Press Tab to cross one step of indentation at the start of a line (on phones this is skipped for you) and Enter at the end of each line. A wrong key adds load and leaves the caret where it was. The help screen in the game explains the effects and how each language changes the rhythm.
+Type the character under the block caret. Press Tab to cross one step of indentation at the start of a line (on phones this is skipped for you) and Enter at the end of each line. A wrong key leaves the caret where it was and breaks your chain of clean functions, and in Hardcore it also adds load. The help screen in the game explains the effects and how each language changes the rhythm.
 
 ## Working on it
 

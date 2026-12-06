@@ -15,12 +15,14 @@ const packs = () => ({ python: tiny('python'), javascript: tiny('javascript', 2)
 function match(langA, langB, effectsA, o = {}) {
   const p = packs();
   const a = E.makeSide({ char: 'mina', langs: [langA], packs: p, effects: effectsA, seed: 1, ...o });
-  const b = E.makeSide({ char: 'rafa', langs: [langB], packs: p, effects: ['flood'], seed: 2 });
+  const b = E.makeSide({ char: 'rafa', langs: [langB], packs: p, effects: ['flood'], seed: 2, hardcore: o.hardcore });
   const m = E.makeMatch({ mode: 'versus', sides: [a, b], rate: 0 });
   E.tick(m, E.RULES.countdownMs);
   return m;
 }
-const typeFn = (m, i) => { for (const c of 'def f():') E.key(m, i, c); E.key(m, i, 'Enter'); E.key(m, i, 'Tab'); E.key(m, i, 'x'); E.key(m, i, 'Enter'); };
+const typeFnRaw = (m, i) => { for (const c of 'def f():') E.key(m, i, c); E.key(m, i, 'Enter'); E.key(m, i, 'Tab'); E.key(m, i, 'x'); E.key(m, i, 'Enter'); };
+
+const typeFn = typeFnRaw;
 
 test('every pack is well formed', () => {
   for (const [k, p] of Object.entries(window.PACKS)) {
@@ -32,8 +34,14 @@ test('every pack is well formed', () => {
   }
 });
 
-test('wrong key adds 2, keeps the caret, ignores repeats; C adds 3', () => {
-  const m = match('python', 'c', ['flood']);
+test('a wrong key only breaks the streak, unless hardcore', () => {
+  const m = match('python', 'c', ['flood']); const a = m.sides[0];
+  a.cleanStreak = 3; E.key(m, 0, 'z');
+  assert.strictEqual(a.load, 20); assert.strictEqual(a.cleanStreak, 0); assert.strictEqual(a.fnErr, 1); assert.strictEqual(a.col, 0);
+});
+
+test('hardcore: wrong key adds 2, keeps the caret, ignores repeats; C adds 3', () => {
+  const m = match('python', 'c', ['flood'], { hardcore: true });
   const [a, b] = m.sides;
   E.key(m, 0, 'z'); assert.strictEqual(a.load, 22); assert.strictEqual(a.col, 0);
   E.key(m, 0, 'z', true); assert.strictEqual(a.load, 22);
@@ -41,8 +49,8 @@ test('wrong key adds 2, keeps the caret, ignores repeats; C adds 3', () => {
   E.key(m, 1, 'z'); assert.strictEqual(b.load, 23);
 });
 
-test('python indentation error adds 1 extra; tab consumes one step', () => {
-  const m = match('python', 'c', ['flood']);
+test('hardcore python indentation error adds 1 extra; tab consumes one step', () => {
+  const m = match('python', 'c', ['flood'], { hardcore: true });
   const a = m.sides[0];
   for (const c of 'def f():') E.key(m, 0, c);
   E.key(m, 0, 'Enter'); E.key(m, 0, 'x'); assert.strictEqual(a.load, 23);
@@ -67,6 +75,7 @@ test('garbage collection clears 10 extra; go every third clean clears 7 more', (
 
 test('timed effects: refresh once, shared cooldown, blocked delivers 4', () => {
   const m = match('c', 'c', ['jobs', 'jobs', 'jobs', 'jitter']); const b = m.sides[1];
+  const typeFn = (m, i) => { m.sides[i].cleanStreak = 0; typeFnRaw(m, i); };   // no chain bonus here
   typeFn(m, 0); assert.ok(b.timed.jobs); assert.strictEqual(b.load, 20);
   typeFn(m, 0); assert.strictEqual(b.load, 20, 'first refresh is free');
   typeFn(m, 0); assert.strictEqual(b.load, 24, 'second refresh blocked');
@@ -105,4 +114,16 @@ test('an AI finishes real functions', () => {
   const m = E.makeMatch({ mode: 'assignment', sides: [s], rate: 0, assign: { quota: 3, timeMs: null } });
   for (let i = 0; i < 4000 && !m.result; i++) E.tick(m, 50);
   assert.strictEqual(m.result && m.result.reason, 'quota');
+});
+
+test('clean functions in a row chain: +2 per link up to +10, an error breaks it', () => {
+  const m = match('c', 'c', ['gc']); const a = m.sides[0];
+  a.load = 90; typeFn(m, 0); assert.strictEqual(a.load, 68, 'first clean gc: 12 + 10, no chain');
+  const combo = () => m.events.filter((e) => e.type === 'combo').pop();
+  a.load = 90; typeFn(m, 0); assert.strictEqual(combo().bonus, 2); assert.strictEqual(a.load, 68); assert.strictEqual(m.sides[1].load, 22, 'the chain hits the rival');
+  for (let k = 0; k < 6; k++) typeFn(m, 0);
+  assert.strictEqual(combo().n, 8); assert.strictEqual(combo().bonus, 10, 'capped');
+  E.key(m, 0, '#'); assert.strictEqual(a.cleanStreak, 0);
+  const f = match('c', 'c', ['flood']); typeFn(f, 0); typeFn(f, 0);
+  assert.strictEqual(f.sides[1].load, 20 + 16 + 16 + 2, 'the 2nd clean flood carries the chain');
 });

@@ -3,6 +3,98 @@ PACKS.javascript = {
   lang: "javascript", label: "JavaScript", indent: 2,
   functions: [
     {
+        id: "js-flood-firstTwo",
+        effect: "flood",
+        title: "firstTwo",
+        purpose: "Take the first two items of a cart.",
+        sample: "[1,2]",
+        lines: [
+            "function firstTwo(items) {",
+            "  return items.slice(0, 2);",
+            "}"
+        ]
+    },
+    {
+        id: "js-flood-pair",
+        effect: "flood",
+        title: "pair",
+        purpose: "Bundle two items into one batch.",
+        sample: "[1,2]",
+        lines: [
+            "function pair(a, b) {",
+            "  return [a, b];",
+            "}"
+        ]
+    },
+    {
+        id: "js-jitter-flip",
+        effect: "jitter",
+        title: "flip",
+        purpose: "Flip a banner between on and off.",
+        sample: "false",
+        lines: [
+            "function flip(on) {",
+            "  return !on;",
+            "}"
+        ]
+    },
+    {
+        id: "js-jitter-wobble",
+        effect: "jitter",
+        title: "wobble",
+        purpose: "Nudge a logo position on each frame.",
+        sample: "4",
+        lines: [
+            "function wobble(x, n) {",
+            "  return x + (n % 3) - 1;",
+            "}"
+        ]
+    },
+    {
+        id: "js-jobs-evens",
+        effect: "jobs",
+        title: "evens",
+        purpose: "Keep only the even order numbers.",
+        sample: "[2,4]",
+        lines: [
+            "const evens = a => a.filter(n => n % 2 === 0);"
+        ]
+    },
+    {
+        id: "js-jobs-compact",
+        effect: "jobs",
+        title: "compact",
+        purpose: "Drop empty values from a signup list.",
+        sample: "[\"a\",\"b\"]",
+        lines: [
+            "const compact = a => a.filter(Boolean);"
+        ]
+    },
+    {
+        id: "js-gc-clearList",
+        effect: "gc",
+        title: "clearList",
+        purpose: "Empty a list in place.",
+        sample: "[]",
+        lines: [
+            "function clearList(list) {",
+            "  list.length = 0;",
+            "}"
+        ]
+    },
+    {
+        id: "js-gc-dropLast",
+        effect: "gc",
+        title: "dropLast",
+        purpose: "Remove the newest item from a list.",
+        sample: "[1,2]",
+        lines: [
+            "function dropLast(list) {",
+            "  list.pop();",
+            "}"
+        ]
+    },
+    {
       id: "js-flood-sliceBatch",
       effect: "flood",
       title: "sliceBatch",

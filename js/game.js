@@ -41,7 +41,7 @@
       intro: 'Freelance work means file manifests and offline logs, written in Go, paid by the job.',
       bossLine: 'This contract is mine. I type fast and I do not mind a few typos along the way.' },
     { id: 'legacy', name: 'Legacy Systems', lang: 'c', boss: 'rafa', work: 'Fixed-size buffers and device readings.',
-      intro: 'Legacy systems are C, fixed buffers and device registers. Every wrong key costs more down here.',
+      intro: 'Legacy systems are C, fixed buffers and device registers. Every slip breaks your rhythm down here.',
       bossLine: 'I keep these machines alive with a soldering iron and patience. Let us see how yours holds up.' },
     { id: 'lab', name: 'Research Lab', lang: 'rust', boss: 'mina', work: 'Validate local records and simulator inputs.',
       intro: 'The research lab validates every record before the simulator touches it. Rust keeps the data honest.',
@@ -54,22 +54,22 @@
     rafa: [3.3, .04, 'uneven'], mina: [3.6, .03, 'steady'], halcyon: [3.9, .02, 'steady'] };
   // levels 1-9 of every chapter; time is computed from the functions so it scales with length
   const LEVELS = [null,
-    { quota: 2, tiers: [0], rate: 0, cps: 0, practice: true },
-    { quota: 2, tiers: [0], rate: .4, cps: 1.6 },
+    { quota: 3, tiers: [0], rate: 0, cps: 0, practice: true },
+    { quota: 3, tiers: [0, 1], rate: .4, cps: 1.6 },
     { quota: 3, tiers: [0, 1], rate: .5, cps: 1.8 },
-    { quota: 4, tiers: [0, 1], rate: .55, cps: 2.0 },
-    { quota: 4, tiers: [0, 1, 2], rate: .6, cps: 2.1 },
-    { quota: 5, tiers: [0, 1, 2], rate: .65, cps: 2.2 },
-    { quota: 5, tiers: [1, 2], rate: .7, cps: 2.35 },
-    { quota: 6, tiers: [1, 2, 3], rate: .75, cps: 2.5 },
-    { quota: 6, tiers: [1, 2, 3], rate: .8, cps: 2.6, lesson: true },
+    { quota: 4, tiers: [1, 2], rate: .55, cps: 2.0 },
+    { quota: 4, tiers: [1, 2, 3], rate: .6, cps: 2.1 },
+    { quota: 5, tiers: [2, 3], rate: .65, cps: 2.2 },
+    { quota: 5, tiers: [2, 3, 4], rate: .7, cps: 2.35 },
+    { quota: 6, tiers: [3, 4, 5], rate: .75, cps: 2.5 },
+    { quota: 6, tiers: [3, 4, 5], rate: .8, cps: 2.6, lesson: true },
   ];
   const PERK_TEXT = {
-    python: 'Python clears 4 extra load on a clean function, but a wrong key inside the indentation adds 1 extra.',
+    python: 'Python clears 4 extra load on a clean function, and in Hardcore a wrong key inside the indentation adds 1 extra load.',
     javascript: 'JavaScript: a full Display Jitter also deals 4 load at once, but each completion clears only 10.',
     java: 'Java clears 16 load per completion, but its Packet Flood only adds 9.',
     go: 'Go clears 7 extra load on every third clean function in a row, but completions clear 11.',
-    c: 'C floods hit for 16 load, but every wrong key costs 3.',
+    c: 'C floods hit for 16 load, and in Hardcore every wrong key costs 3.',
     rust: 'Rust: after a clean function, the next hostile load you take is 4 smaller. Completions clear 10.',
     mixed: 'Every language keeps its own perk. Watch the label of the next function to know which one is coming.',
   };
@@ -78,8 +78,8 @@
   const load = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k)) || {}); } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const S = load('panic.settings', { motion: 'auto', contrast: 'normal', size: 'normal', layout: 'us', autoIndent: coarse ? 'on' : 'off',
-    pressure: 'standard', skill: 'normal', music: 50, sfx: 70 });
+  const S = load('panic.settings', { motion: 'auto', contrast: 'high', size: 'large', layout: 'us', autoIndent: coarse ? 'on' : 'off',
+    pressure: 'standard', mistakes: 'free', skill: 'normal', music: 50, sfx: 70 });
   const P = load('panic.progress', { done: {}, unlocked: 1, char: 'mina', outfit: 'original', vs: { p: ['mina', 'rafa'], l: ['python', 'c'], o: ['original', 'original'] } });
   // vet stored values (old or hand-edited storage must not break the game)
   if (!CHARS[P.char]) P.char = 'mina';
@@ -245,6 +245,7 @@
     ['autoIndent', 'Skip indentation', { off: 'Off (Tab)', on: 'On' }],
     ['layout', 'Keyboard layout', { us: 'US ANSI', es: 'Spanish ISO', other: 'Other' }],
     ['pressure', 'Load pressure', { relaxed: 'Relaxed', standard: 'Standard', design: 'Design draft' }],
+    ['mistakes', 'Wrong keys', { free: 'Only break the chain', hardcore: 'Hardcore: add load' }],
     ['skill', 'Rival skill', { easy: 'Easy', normal: 'Normal', hard: 'Hard' }],
     ['music', 'Music volume', null], ['sfx', 'Effects volume', null],
   ];
@@ -277,7 +278,8 @@
 
   /* ---------- game state ---------- */
   let G = null; // { kind:'versus'|'level', m, wins:[0,0], round, chapter, level, sides cfg, anim:[..] }
-  const panes = $$('.pane'), meters = $$('.meter');
+  const panes = $$('.pane'), meters = $$('.meter'), FX = window.PanicFX;
+  FX.reduced = reduced; FX.init();
 
   function sideCfg(char, outfit, langs, extra) { return Object.assign({ char, outfit, langs, look: look(char, outfit) }, extra); }
 
@@ -335,11 +337,13 @@
   function beginRound() {
     const seed = G.kind === 'level' ? levelSeed(G.chapter, G.level) + G.round : (Math.random() * 1e9) | 0;
     const auto = S.autoIndent === 'on';
+    if (!G.assign) G.tiers = G.kind === 'level' ? [1, 2, 3, 4, 5] : [[0, 1, 2], [1, 2, 3, 4], [2, 3, 4, 5]][Math.min(G.round, 3) - 1];
     const sides = G.cfg.map((c, i) => E.makeSide({ char: c.char, langs: c.langs, packs: PACKS, ai: c.ai ? Object.assign({}, c.ai) : null,
-      autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, effects: G.effects, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
+      autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, hardcore: S.mistakes === 'hardcore', effects: G.effects, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
     const mode = G.assign ? 'assignment' : G.kind === 'level' ? 'boss' : 'versus';
     G.m = E.makeMatch({ mode, sides, rate: G.rate, assign: G.assign });
     G.anim = sides.map(() => ({ clip: 'normal', f: 0, t: 0, once: null, hold: false }));
+    G.hits = [0, 0]; panes.forEach((p) => p.querySelectorAll('.hits, .cutin').forEach((e) => e.remove()));
     G.paused = false; G.last = performance.now(); G.over = false; G.stamp = false;
     show('game'); prepPanes(); renderAll(); focusKb();
     Audio.music(G.kind === 'level' && G.level === 10 ? 'boss' : 'battle');
@@ -491,37 +495,64 @@
   }
 
   /* ---------- effects cues ---------- */
-  function burst(from, to) {
-    if (reduced()) { flash(to, 'hit', 500); return; }
-    const a = meters[from].getBoundingClientRect(), b = meters[to].getBoundingClientRect();
-    const d = document.createElement('div'); d.className = 'burst';
-    d.style.left = a.left + a.width / 2 - 9 + 'px'; d.style.top = a.top + a.height * .3 + 'px'; document.body.append(d);
-    requestAnimationFrame(() => requestAnimationFrame(() => { d.style.left = b.left + b.width / 2 - 9 + 'px'; d.style.top = b.top + b.height * .6 + 'px'; d.style.opacity = '.2'; }));
-    setTimeout(() => { d.remove(); flash(to, 'hit', 400); }, 470);
-  }
   function flash(i, cls, ms) { const el = meters[i]; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
   function tilt(i) { if (reduced()) return; const sp = $('.sprite', panes[i]); sp.classList.add('tilt'); setTimeout(() => sp.classList.remove('tilt'), 350); }
+
+  /* ---------- hit effects (js/fx.js draws them) ---------- */
+  const FXC = { flood: ['stream', 14], combo: ['fan', 7], jitter: ['spiral', 12], jobs: ['wave', 10], blocked: ['stream', 4] };
+  const CHAIN = ['', '', 'NICE', 'GREAT', 'FEVER', 'OVERDRIVE', 'BERSERK'];
+  const seen = (el) => el && el.offsetParent !== null;
+  const anchor = (i) => (seen(panes[i]) ? $('.code', panes[i]) : meters[i]);   // on a phone the rival's pane is hidden
+  const accent = (i) => (G.cfg[i] ? CHARS[G.cfg[i].char].accent : '#FF655B');
+  function caretXY(i) { const c = $('.code .cur', panes[i]); if (!seen(c)) return null; const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }
+  function struck(i, amount, why) {        // what the target sees when a volley lands
+    flash(i, 'hit', 380); play(i, 'ohno'); tilt(i); if (i === 0) Audio.fx.hit();
+    FX.shake(seen(panes[i]) ? panes[i] : meters[i], Math.min(16, 4 + amount * .6));
+    const b = meters[i].getBoundingClientRect(); FX.float(b.left + b.width / 2, b.top + b.height * .4, '+' + Math.round(amount), why === 'combo' ? 'combo' : 'dmg');
+  }
+  function volley(from, to, kind, then) {
+    const [pat, n] = FXC[kind] || FXC.flood;
+    if (Audio.fx.shot) Audio.fx.shot();
+    FX.volley(anchor(from), seen(panes[to]) ? panes[to] : meters[to], pat, accent(from), n, then);
+  }
 
   function drain() {
     const m = G.m; let dirty = new Set();
     for (const ev of m.events.splice(0)) {
       const i = ev.side, human = i === 0;
       switch (ev.type) {
-        case 'key': dirty.add(i); if (human) Audio.fx.key(); break;
-        case 'error': dirty.add(i); if (human) Audio.fx.err(); flashCaret(i); break;
+        case 'key': dirty.add(i); if (human) Audio.fx.key();
+          G.hits[i]++; if (G.hits[i] % 10 === 0) hitCount(i);
+          { const c = caretXY(i); if (c) FX.spark(c[0], c[1], accent(i), human ? 4 : 2, 120); } break;
+        case 'error': dirty.add(i); if (human) Audio.fx.err(); flashCaret(i);
+          G.hits[i] = 0; hitCount(i); { const c = caretXY(i); if (c) FX.spark(c[0], c[1], '#FF655B', 8, 200); }
+          FX.shake($('.code', panes[i]), 4, 160); break;
         case 'function': dirty.add(i); break;
-        case 'complete': if (human) Audio.fx.done(); if (ev.effect !== 'gc' && (m.mode !== 'assignment')) { play(i, 'yeah'); Audio.fx.send(); } dirty.add(i); break;
-        case 'hit': if (ev.why === 'flood') burst(1 - i, i); else if (ev.why !== 'jobs') flash(i, 'hit', 300);
-          if (ev.why !== 'jobs') { play(i, 'ohno'); tilt(i); if (i === 0) Audio.fx.hit(); } break;
-        case 'timed': if (ev.fresh || true) { play(i, 'ohno'); tilt(i); } break;
+        case 'complete': if (human) Audio.fx.done(); if (ev.effect !== 'gc' && (m.mode !== 'assignment')) { play(i, 'yeah'); Audio.fx.send(); } dirty.add(i);
+          if (ev.clean && seen(panes[i])) { const b = $('.code', panes[i]).getBoundingClientRect(); FX.float(b.left + b.width / 2, b.top + 20, 'CLEAN', 'clean'); }
+          if (m.mode === 'assignment' && ev.effect !== 'gc') volley(i, 1, 'flood');   // the work flies to the brief
+          break;
+        case 'combo': FX.cutin(panes[i], ev.n, CHAIN[Math.min(ev.n, CHAIN.length - 1)], accent(i), G.cfg[i] ? `assets/head/${G.cfg[i].char}.webp` : '');
+          if (Audio.fx.combo) Audio.fx.combo(ev.n); break;
+        case 'hit': if (ev.why === 'jobs') { FX.shake(meters[i], 3, 120); break; }
+          if (ev.why === 'jitter' || ev.why === 'blocked') { struck(i, ev.amount, ev.why); break; }
+          volley(1 - i, i, ev.why, () => struck(i, ev.amount, ev.why)); break;
+        case 'timed': volley(1 - i, i, ev.kind, () => { play(i, 'ohno'); tilt(i); FX.shake(panes[i], 10, 420); }); break;
         case 'blocked': if (i === 0 || i === 1) Audio.fx.block(); break;
-        case 'gc': flash(i, 'gc', 700); Audio.fx.gc(); break;
-        case 'crash': Audio.fx.crash(); break;
+        case 'gc': flash(i, 'gc', 700); Audio.fx.gc(); { const b = meters[i].getBoundingClientRect(); FX.ring(b.left + b.width / 2, b.top + b.height / 2, '#7CFFD4', 140, .6); FX.float(b.left + b.width / 2, b.top + b.height * .4, 'COOL', 'cool'); } break;
+        case 'crash': Audio.fx.crash(); { const el = anchor(i), b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+          FX.ring(x, y, '#FF655B', 320, .8); FX.ring(x, y, '#fff', 200, .5); FX.spark(x, y, '#FF655B', 40, 520); FX.spark(x, y, '#FFD36B', 24, 380); FX.shake($('#arena'), 18, 600); } break;
         case 'go': Audio.fx.go(); $('#count').hidden = true; dirty = new Set([0, 1]); break;
         case 'over': roundOver(ev.result); break;
       }
     }
     dirty.forEach((k) => G.m.sides[k] && renderPane(k));
+  }
+  function hitCount(i) {
+    const p = panes[i]; let el = $('.hits', p);
+    if (!el) { el = document.createElement('div'); el.className = 'hits'; p.append(el); }
+    const n = G.hits[i]; el.classList.toggle('on', n >= 10);
+    if (n >= 10) { el.innerHTML = `<b>${n}</b> HITS`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   }
   function flashCaret(i) { const c = $('.code .cur', panes[i]); if (c) { c.classList.add('err'); setTimeout(() => c.classList.remove('err'), 160); } }
 
@@ -594,7 +625,7 @@
   /* ---------- round and match end ---------- */
   function logMatch(result) {
     let log; try { log = JSON.parse(localStorage.getItem('panic.log')) || []; } catch { log = []; }
-    log.push({ at: new Date().toISOString(), mode: G.m.mode, layout: S.layout, pressure: S.pressure, chapter: G.chapter, level: G.level, result,
+    log.push({ at: new Date().toISOString(), mode: G.m.mode, layout: S.layout, pressure: S.pressure, mistakes: S.mistakes, chapter: G.chapter, level: G.level, result,
       sides: G.m.sides.map((s, i) => ({ char: G.cfg[i].char, langs: G.cfg[i].langs, ai: !!G.cfg[i].ai, peak: Math.round(s.stats.peak), errors: s.stats.errors, functions: s.stats.functions, clean: s.stats.clean, sent: s.stats.sent, blocked: s.stats.blocked, times: s.stats.times })) });
     save('panic.log', log.slice(-60));
   }

@@ -3,6 +3,102 @@ PACKS.c = {
     lang: "c", label: "C", indent: 4,
     functions: [
         {
+            id: "c-half-len",
+            title: "half_len",
+            effect: "flood",
+            purpose: "Find half of a payload length.",
+            sample: "2",
+            lines: [
+                "int half_len(int n) {",
+                "    return n / 2;",
+                "}"
+            ]
+        },
+        {
+            id: "c-next-seq",
+            title: "next_seq",
+            effect: "flood",
+            purpose: "Work out the next packet number.",
+            sample: "5",
+            lines: [
+                "int next_seq(int seq) {",
+                "    return seq + 1;",
+                "}"
+            ]
+        },
+        {
+            id: "c-flip",
+            title: "flip",
+            effect: "jitter",
+            purpose: "Flip a status led between on and off.",
+            sample: "0",
+            lines: [
+                "int flip(int on) {",
+                "    return !on;",
+                "}"
+            ]
+        },
+        {
+            id: "c-wobble",
+            title: "wobble",
+            effect: "jitter",
+            purpose: "Nudge a display value on each tick.",
+            sample: "4",
+            lines: [
+                "int wobble(int x, int n) {",
+                "    return x + n % 3 - 1;",
+                "}"
+            ]
+        },
+        {
+            id: "c-is-even",
+            title: "is_even",
+            effect: "jobs",
+            purpose: "Check whether a record number is even.",
+            sample: "1",
+            lines: [
+                "int is_even(int n) {",
+                "    return n % 2 == 0;",
+                "}"
+            ]
+        },
+        {
+            id: "c-not-zero",
+            title: "not_zero",
+            effect: "jobs",
+            purpose: "Skip a reading that is zero.",
+            sample: "1",
+            lines: [
+                "int not_zero(int n) {",
+                "    return n != 0;",
+                "}"
+            ]
+        },
+        {
+            id: "c-clear-slot",
+            title: "clear_slot",
+            effect: "gc",
+            purpose: "Zero one table slot.",
+            sample: "0",
+            lines: [
+                "void clear_slot(int *p) {",
+                "    *p = 0;",
+                "}"
+            ]
+        },
+        {
+            id: "c-free-buf",
+            title: "free_buf",
+            effect: "gc",
+            purpose: "Give a buffer back to the heap.",
+            sample: "(freed)",
+            lines: [
+                "void free_buf(char *p) {",
+                "    free(p);",
+                "}"
+            ]
+        },
+        {
             id: "c-packet-count",
             title: "packet_count",
             effect: "flood",

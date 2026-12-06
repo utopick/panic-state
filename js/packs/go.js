@@ -3,6 +3,102 @@ PACKS.go = {
   lang: "go", label: "Go", indent: 4,
   functions: [
     {
+        id: "go-half",
+        title: "half",
+        effect: "flood",
+        purpose: "Find half of a batch size.",
+        sample: "2",
+        lines: [
+            "func half(n int) int {",
+            "    return n / 2",
+            "}"
+        ]
+    },
+    {
+        id: "go-pair",
+        title: "pair",
+        effect: "flood",
+        purpose: "Bundle two ids into one batch.",
+        sample: "[1 2]",
+        lines: [
+            "func pair(a, b int) []int {",
+            "    return []int{a, b}",
+            "}"
+        ]
+    },
+    {
+        id: "go-flip",
+        title: "flip",
+        effect: "jitter",
+        purpose: "Flip a status light between on and off.",
+        sample: "false",
+        lines: [
+            "func flip(on bool) bool {",
+            "    return !on",
+            "}"
+        ]
+    },
+    {
+        id: "go-wobble",
+        title: "wobble",
+        effect: "jitter",
+        purpose: "Nudge a gauge on each refresh.",
+        sample: "4",
+        lines: [
+            "func wobble(x, n int) int {",
+            "    return x + n%3 - 1",
+            "}"
+        ]
+    },
+    {
+        id: "go-is-even",
+        title: "isEven",
+        effect: "jobs",
+        purpose: "Check whether an invoice number is even.",
+        sample: "true",
+        lines: [
+            "func isEven(n int) bool {",
+            "    return n%2 == 0",
+            "}"
+        ]
+    },
+    {
+        id: "go-has-name",
+        title: "hasName",
+        effect: "jobs",
+        purpose: "Check that a client name is not empty.",
+        sample: "true",
+        lines: [
+            "func hasName(s string) bool {",
+            "    return s != \"\"",
+            "}"
+        ]
+    },
+    {
+        id: "go-clear-map",
+        title: "clearMap",
+        effect: "gc",
+        purpose: "Empty a cache map.",
+        sample: "map[]",
+        lines: [
+            "func clearMap(m map[string]int) {",
+            "    clear(m)",
+            "}"
+        ]
+    },
+    {
+        id: "go-reset-list",
+        title: "resetList",
+        effect: "gc",
+        purpose: "Empty a list but keep its memory.",
+        sample: "[]",
+        lines: [
+            "func resetList(a []int) []int {",
+            "    return a[:0]",
+            "}"
+        ]
+    },
+    {
       id: "go-batch-count",
       title: "batchCount",
       effect: "flood",

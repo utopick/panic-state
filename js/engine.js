@@ -8,6 +8,7 @@
     start: 20, max: 100, wrong: 2, clear: 12,
     flood: 12, jitterMs: 5000, jobsMs: 4000, jobsPerSec: 3, gcExtra: 10,
     cooldownMs: 6000, blocked: 4, countdownMs: 3000,
+    chain: 2, chainMax: 5, // clean functions in a row: the 2nd adds 2 more, up to 10 at the 6th
   };
   const LANG = {
     python:     { label: 'Python',     clear: 12, cleanBonus: 4, indentErr: 1 },
@@ -48,11 +49,12 @@
   }
   function cost(f) { return f.lines.reduce((n, l) => n + l.trim().length + 1 + (lead(l) ? 1 : 0), 0); }
 
-  /* A side is one machine. opts: {char, langs:[lang...], packs, perks, ai, autoIndent, tiers, seed, effects} */
+  /* A side is one machine. opts: {char, langs:[lang...], packs, perks, ai, autoIndent, tiers, seed, effects, hardcore}.
+     A wrong key always breaks the clean streak; only hardcore sides also take load for it. */
   function makeSide(opts) {
     const s = {
       char: opts.char, langs: opts.langs, lang: opts.langs[0], packs: opts.packs, perks: opts.perks !== false,
-      ai: opts.ai || null, autoIndent: !!opts.autoIndent, tiers: opts.tiers || [0, 1, 2, 3],
+      ai: opts.ai || null, autoIndent: !!opts.autoIndent, hardcore: !!opts.hardcore, tiers: opts.tiers || [0, 1, 2, 3],
       effects: opts.effects || null, // fixed effect cycle (assignments) or null for a seeded mix
       load: RULES.start, crashed: false, fn: null, next: null, li: 0, col: 0, fnErr: 0, fnStart: 0,
       cleanStreak: 0, goCount: 0, shield: false, timed: {}, cooldownUntil: -1, refreshed: {},
@@ -132,8 +134,13 @@
     s.stats.functions++; if (clean) s.stats.clean++;
     s.stats.times.push({ id: fn.id, lang: fn.lang, ms: m.t - s.fnStart, errors: s.fnErr });
     s.stats.sent[fn.effect] = (s.stats.sent[fn.effect] || 0) + 1;
-    m.events.push({ type: 'complete', side: i, effect: fn.effect, clean, clear, fn });
+    m.events.push({ type: 'complete', side: i, effect: fn.effect, clean, clear, fn, chain: clean ? s.cleanStreak : 0 });
     const opp = opponent(m, s);
+    if (clean && s.cleanStreak >= 2) { // the chain bonus hits the rival, or cools you when there is none
+      const bonus = RULES.chain * Math.min(s.cleanStreak - 1, RULES.chainMax);
+      m.events.push({ type: 'combo', side: i, n: s.cleanStreak, bonus });
+      if (opp && !opp.crashed) hostile(m, opp, bonus, 'combo'); else addLoad(s, -bonus);
+    }
     if (fn.effect === 'gc') { addLoad(s, -RULES.gcExtra); m.events.push({ type: 'gc', side: i }); }
     else if (opp && !opp.crashed) {
       if (fn.effect === 'flood') hostile(m, opp, perk(s, 'flood') || RULES.flood, 'flood');
@@ -167,8 +174,8 @@
     } else if (s.col < line.length && line[s.col] === k) { s.col++; ok = true; }
     if (ok) { s.stats.keys++; s.lastKey = m.t; m.events.push({ type: 'key', side: i }); return true; }
     if (repeat) return false;
-    let pen = perk(s, 'wrong') || RULES.wrong;
-    if (s.col < ind && perk(s, 'indentErr')) pen += perk(s, 'indentErr');
+    let pen = 0;
+    if (s.hardcore) { pen = perk(s, 'wrong') || RULES.wrong; if (s.col < ind && perk(s, 'indentErr')) pen += perk(s, 'indentErr'); }
     addLoad(s, pen); s.fnErr++; s.stats.errors++; s.cleanStreak = 0; s.goCount = 0;
     m.events.push({ type: 'error', side: i, amount: pen });
     return false;

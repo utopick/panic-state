@@ -3,6 +3,102 @@ PACKS.java = {
   lang: "java", label: "Java", indent: 4,
   functions: [
     {
+        id: "java-flood-half",
+        effect: "flood",
+        title: "half",
+        purpose: "Find half of a batch size.",
+        sample: "2",
+        lines: [
+            "static int half(int n) {",
+            "    return n / 2;",
+            "}"
+        ]
+    },
+    {
+        id: "java-flood-firstTwo",
+        effect: "flood",
+        title: "firstTwo",
+        purpose: "Take the first two ids of a report.",
+        sample: "[1, 2]",
+        lines: [
+            "static int[] firstTwo(int[] a) {",
+            "    return Arrays.copyOf(a, 2);",
+            "}"
+        ]
+    },
+    {
+        id: "java-jitter-flip",
+        effect: "jitter",
+        title: "flip",
+        purpose: "Flip a status light between on and off.",
+        sample: "false",
+        lines: [
+            "static boolean flip(boolean on) {",
+            "    return !on;",
+            "}"
+        ]
+    },
+    {
+        id: "java-jitter-wobble",
+        effect: "jitter",
+        title: "wobble",
+        purpose: "Nudge a gauge needle on each refresh.",
+        sample: "4",
+        lines: [
+            "static int wobble(int x, int n) {",
+            "    return x + n % 3 - 1;",
+            "}"
+        ]
+    },
+    {
+        id: "java-jobs-isDue",
+        effect: "jobs",
+        title: "isDue",
+        purpose: "Check whether a ticket is due today.",
+        sample: "true",
+        lines: [
+            "static boolean isDue(int day, int today) {",
+            "    return day <= today;",
+            "}"
+        ]
+    },
+    {
+        id: "java-jobs-nonBlank",
+        effect: "jobs",
+        title: "nonBlank",
+        purpose: "Check that a form field is not empty.",
+        sample: "true",
+        lines: [
+            "static boolean nonBlank(String s) {",
+            "    return !s.isBlank();",
+            "}"
+        ]
+    },
+    {
+        id: "java-gc-clearAll",
+        effect: "gc",
+        title: "clearAll",
+        purpose: "Empty an audit log.",
+        sample: "[]",
+        lines: [
+            "static void clearAll(List<String> log) {",
+            "    log.clear();",
+            "}"
+        ]
+    },
+    {
+        id: "java-gc-dropFirst",
+        effect: "gc",
+        title: "dropFirst",
+        purpose: "Remove the oldest log entry if there is one.",
+        sample: "[b, c]",
+        lines: [
+            "static void dropFirst(List<String> log) {",
+            "    if (!log.isEmpty()) log.remove(0);",
+            "}"
+        ]
+    },
+    {
       id: "java-flood-batchCount",
       effect: "flood",
       title: "batchCount",
