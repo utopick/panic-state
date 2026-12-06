@@ -1,5 +1,5 @@
-/* Panic State storage adapter (the StoragePort in js/ports.js): settings, progress and the match log in localStorage
-   under panic.settings, panic.progress, panic.log and panic.debug. Everything read back is vetted, because old or hand-edited
+/* Panic State storage adapter (the StoragePort in js/ports.js): settings, progress, Learn mode progress and the match log
+   in localStorage under panic.settings, panic.progress, panic.learn, panic.log and panic.debug. Everything read back is vetted, because old or hand-edited
    storage must not break the game. */
 (function () {
   'use strict';
@@ -20,11 +20,16 @@
     P.vs.o = P.vs.o || ['original', 'original'];
     P.vs.a = [0, 1].map((i) => { const a = (P.vs.a || [])[i] | 0; return a >= 0 && a < ALTS.length ? a : 0; }); // colour alts
     P.unlocked = Math.max(1, Math.min(7, P.unlocked | 0));
+    // Learn mode: {done: {'track/lesson': stars 1-3}, skip: {'track/stage': 1}} (js/core/learn/check.js reads it)
+    const raw = load('panic.learn', {}), learn = { done: {}, skip: {} };
+    for (const [k, v] of Object.entries(raw.done || {})) if (/^[a-z]+\/[a-z0-9-]+$/.test(k) && v >= 1) learn.done[k] = Math.min(3, v | 0);
+    for (const k of Object.keys(raw.skip || {})) if (/^[a-z]+\/[a-z0-9-]+$/.test(k)) learn.skip[k] = 1;
     const readLog = () => { try { return JSON.parse(localStorage.getItem('panic.log')) || []; } catch { return []; } };
     return {
-      settings: S, progress: P,
+      settings: S, progress: P, learn,
       saveSettings: () => save('panic.settings', S),
       saveProgress: () => save('panic.progress', P),
+      saveLearn: () => save('panic.learn', learn),
       appendLog(entry) { const log = readLog(); log.push(entry); save('panic.log', log.slice(-60)); },
       logText: () => localStorage.getItem('panic.log') || '[]',
       // the debug menu's state {on, preset} (js/ui/debug.js vets the preset with js/core/tuning.js before using it)

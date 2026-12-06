@@ -10,6 +10,8 @@ The campaign has seven chapters, each with its own language: Academy (Python), S
 
 Versus lets you pick any two of the twelve characters and any language for each, and play against a computer rival. Rounds are first to two wins. Besides the six campaign languages there are two more you can only pick here. x86-64 assembly is powerful but hard to type, and Prompt, plain English requests to an AI written by Nico, the kid who vibe codes his own games, is the weakest language but by far the fastest to type.
 
+Learn mode teaches with the same caret and keys. Nico's track, "Learn to code from zero", is for people and kids who know nothing yet: Nico learns to code in pseudocode written in plain words, one idea per lesson, and the programs really run. The Shopkeeper's track, "Learn to prompt", teaches how to ask an AI for code and how to check what comes back, and an offline checker reads your prompts and says what is missing. Each language also gets a track in four stages, from single functions to something bigger, and each stage starts with a short test you can take to skip it. For now Python and JavaScript have their first stage.
+
 On a computer you see both workstations side by side with the two load bars at the seam. On a phone you see only your own side, with your bar on the left and your rival's on the right, and the on-screen keyboard types the code.
 
 ## How to play
@@ -22,9 +24,9 @@ Under each load bar sits a small Overdrive bar. It fills a little with every cor
 
 ## Working on it
 
-The game is plain HTML, CSS and JavaScript with no build step and no dependencies. The rules live in `js/core/` and never touch the page, the screens live in `js/ui/`, and the screens reach saved data, sound, pictures and effects only through the ports in `js/ports.js`, which `js/app.js` fills with the adapters in `js/adapters/`. `docs/ARCHITECTURE.md` explains the layout and where each kind of change goes, and `docs/ART.md` explains the art: one folder per character in `assets/characters/`, the size of every picture, the sprite sheet, and how to replace a character or add a new one. `docs/AUDIO.md` explains how a recorded file can replace any synthesized song or sound effect. The plans for later are in `docs/ROADMAP.md`.
+The game is plain HTML, CSS and JavaScript with no build step and no dependencies. The rules live in `js/core/` and never touch the page, the screens live in `js/ui/`, and the screens reach saved data, sound, pictures and effects only through the ports in `js/ports.js`, which `js/app.js` fills with the adapters in `js/adapters/`. `docs/ARCHITECTURE.md` explains the layout and where each kind of change goes, and `docs/ART.md` explains the art: one folder per character in `assets/characters/`, the size of every picture, the sprite sheet, and how to replace a character or add a new one. `docs/AUDIO.md` explains how a recorded file can replace any synthesized song or sound effect, and `docs/LEARN.md` explains how to write Learn mode lessons. The plans for later are in `docs/ROADMAP.md`.
 
-To try it locally, serve the folder (`python3 -m http.server 8091`) and open http://127.0.0.1:8091/. To test, run `node --test tests/` for the rules and the art paths, and `python tests/e2e.py` (Selenium and Chrome) for a full run through the menus, a versus round, an assignment, a boss and the phone layout. After you add or change files, run `tools/build-sw.sh` so the offline cache lists them.
+To try it locally, serve the folder (`python3 -m http.server 8091`) and open http://127.0.0.1:8091/. To test, run `node --test tests/` for the rules, the art paths and every Learn lesson, and `python tests/e2e.py` (Selenium and Chrome) for a full run through the menus, a versus round, an assignment, a boss, Learn mode and the phone layout. After you add or change files, run `tools/build-sw.sh` so the offline cache lists them.
 
 The balance values follow the design draft. Because those starting values end rounds very quickly, the default "Standard" pressure uses a slower passive load, and the "Design draft" setting restores the original 3 load per second.
 

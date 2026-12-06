@@ -515,6 +515,6 @@
     if (window.visualViewport) visualViewport.addEventListener('scroll', vh);
     addEventListener('resize', vh);
 
-    return { startVersus, startLevel, fitCode, vh, get G() { return G; } };
+    return { startVersus, startLevel, fitCode, vh, codeHTML, get G() { return G; } }; // codeHTML: Learn mode draws its typing lessons with it
   };
 })();

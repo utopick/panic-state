@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/match.css">
 <link rel="stylesheet" href="css/fx.css">
 <link rel="stylesheet" href="css/select.css">
+<link rel="stylesheet" href="css/learn.css">
 <link rel="stylesheet" href="css/anim.css">
 <link rel="stylesheet" href="css/debug.css">
 </head>
@@ -30,6 +31,7 @@
     <i class="menu-sel" aria-hidden="true"></i>
     <button class="btn" data-go="campaign" data-key="c">Campaign</button>
     <button class="btn" data-go="versus" data-key="v">Versus</button>
+    <button class="btn" data-go="learn" data-key="l">Learn</button>
     <button class="btn" data-go="settings" data-key="s">Settings</button>
     <button class="btn" data-go="help" data-key="h">How to play</button>
    </nav>
@@ -67,6 +69,34 @@
   <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CONFIRM</span><span><kbd>B</kbd> BACK</span></footer>
  </section>
 
+ <!-- LEARN: the tracks (js/ui/learn.js, css/learn.css, lessons in js/core/learn/, docs/LEARN.md) -->
+ <section class="screen" id="s-learn" data-bg="academy" hidden>
+  <header class="rail head"><b>PANIC STATE</b><span>LEARN</span></header>
+  <div class="camp learn">
+   <div class="frame camp-list"><h3>TRACKS</h3><div id="tracks"></div></div>
+   <div class="frame camp-card learn-card">
+    <div class="lc-top"><img class="lc-head" id="tr-head" alt=""><div><h2 id="tr-name"></h2><p class="ch-sub" id="tr-sub"></p></div></div>
+    <p class="ch-next" id="tr-blurb"></p>
+    <div class="lstages" id="tr-stages"></div>
+    <div class="camp-btns"><button class="btn warm" id="tr-go" title="Start the next lesson">Start</button><button class="btn" id="tr-skip" title="Pass a short test to skip this stage" hidden>Skip test</button><button class="btn" id="learn-back" data-key="b">Back</button></div>
+   </div>
+  </div>
+  <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CONFIRM</span><span><kbd>B</kbd> BACK</span></footer>
+ </section>
+
+ <!-- LESSON (js/ui/learn.js) -->
+ <section class="screen" id="s-lesson" data-bg="academy" hidden>
+  <header class="rail head"><b>PANIC STATE</b><span id="ls-where"></span><span class="ls-stars" id="ls-stars"></span></header>
+  <div class="lesson">
+   <div class="frame ls-talk"><div class="ls-host" id="ls-host" aria-hidden="true"></div><div class="ls-say"><b id="ls-name"></b><h2 id="ls-title"></h2><div id="ls-text"></div><div class="ls-hint" id="ls-hint" hidden></div></div></div>
+   <div class="frame ls-task" id="ls-task"></div>
+   <div class="ls-feedback" id="ls-feedback" aria-live="polite"></div>
+   <div class="ls-btns"><button class="btn" id="ls-hintb" title="Show a hint (Alt+H)">Hint</button><button class="btn warm" id="ls-check" title="Check your answer (Ctrl+Enter)">Check</button><button class="btn warm" id="ls-next" title="Next (Enter)" hidden>Next</button><button class="btn" id="ls-back" title="Back to the tracks (Esc)">Back</button></div>
+  </div>
+  <footer class="rail foot" id="ls-foot"></footer>
+  <textarea id="lkb" class="hidden-kb" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here" enterkeyhint="enter"></textarea>
+ </section>
+
  <!-- SETTINGS -->
  <section class="screen" id="s-settings" data-bg="arcade" hidden>
   <header class="rail head"><b>PANIC STATE</b><span>SETTINGS</span></header>
@@ -90,6 +120,8 @@
    <p>Versus adds two more. Assembly is powerful but hard: it clears 19 and floods for 18, a clean function adds 10 extra to your Overdrive bar, and in Hardcore every wrong key costs 4. Prompt is plain English, so it is the easiest to type, but it clears only 10 and floods for only 9, with no bonus except that a Hardcore typo costs only 1. The computer types each language at its own pace, quickest in English and slowest in assembly.</p>
    <h3>Modes</h3>
    <p>In the campaign you work through seven chapters. Levels 1 to 9 are assignments where you finish a quota of functions before the clock runs out, and level 10 is a duel against the chapter's boss. In Versus you pick any two characters and languages and play against the computer. Rounds are first to two wins. Watch out for HALCYON: once its load passes 70% it drops to assembly for the rest of the round.</p>
+   <h3>Learn</h3>
+   <p>Learn mode teaches coding and prompting at your own pace, with no load and no rival. Pick a track: Nico's track starts from zero with pseudocode written in plain words, the Shopkeeper's track teaches how to write clear prompts for an AI, and each language has its own track in four stages. A lesson may ask you to type code exactly (with the same caret as a match), fill in blanks, answer a question or write code or a prompt yourself. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to check, <kbd>Alt</kbd>+<kbd>H</kbd> for a hint and <kbd>Esc</kbd> to go back. A lesson gives one star for finishing, one for getting it right the first time and one for not needing the hint, and a short skip test at the start of each language stage lets you jump ahead if you already know it.</p>
    <h3>Round timer</h3>
    <p>Duels against a rival or a boss have a round clock at the top of the screen, 99 seconds unless you change it in Settings, and it turns red for the last ten. If nobody has crashed when it reaches zero, the machine with the lower load wins the round, and if the two loads are within half a point it is a draw. Assignments keep their own deadline instead.</p>
    <h3>Specials</h3>
@@ -136,6 +168,13 @@
 <script src="js/core/engine.js"></script>
 <script src="js/core/roster.js"></script>
 <script src="js/core/tuning.js"></script>
+<script src="js/core/pseudo.js"></script>
+<script src="js/core/learn/check.js"></script>
+<script src="js/core/learn/safety.js"></script>
+<script src="js/core/learn/nico.js"></script>
+<script src="js/core/learn/shopkeeper.js"></script>
+<script src="js/core/learn/python.js"></script>
+<script src="js/core/learn/javascript.js"></script>
 <script src="js/ports.js"></script>
 <script src="js/adapters/storage.js"></script>
 <script src="js/adapters/audio.js"></script>
@@ -150,6 +189,7 @@
 <script src="js/ui/campaign.js"></script>
 <script src="js/ui/settings.js"></script>
 <script src="js/ui/match.js"></script>
+<script src="js/ui/learn.js"></script>
 <script src="js/ui/debug.js"></script>
 <script src="js/app.js"></script>
 </body>

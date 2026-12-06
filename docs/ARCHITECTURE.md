@@ -8,6 +8,7 @@ flowchart LR
     engine["engine.js"]
     roster["roster.js"]
     packs["packs/*.js"]
+    learn["learn/*.js, pseudo.js"]
   end
   subgraph ports["js/ports.js"]
     P["Storage, Audio, Art, Fx"]
@@ -25,6 +26,7 @@ flowchart LR
     campaign["campaign.js"]
     settings["settings.js"]
     match["match.js"]
+    learnui["learn.js"]
   end
   app["js/app.js<br>composition root"]
   ui --> core
@@ -44,13 +46,13 @@ Everything hangs off one global object, `window.PS`. The core puts `PS.Engine`, 
 
 There is no bundler, so `index.html` loads classic scripts in this order, and each file only uses what came before it (the screens look up each other through the app object at the moment they need one, so their order among themselves only matters for `dom.js`, which comes first):
 
-1. `js/core/packs/*.js`, `js/core/engine.js`, `js/core/roster.js`, `js/core/tuning.js`
+1. `js/core/packs/*.js`, `js/core/engine.js`, `js/core/roster.js`, `js/core/tuning.js`, `js/core/pseudo.js`, then `js/core/learn/check.js`, `safety.js` and the track files
 2. `js/ports.js`
 3. `js/adapters/storage.js`, `audio.js`, `art.js`, `fx.js`
-4. `js/ui/dom.js`, `title.js`, `versus.js`, `campaign.js`, `settings.js`, `match.js`, `debug.js`
+4. `js/ui/dom.js`, `title.js`, `versus.js`, `campaign.js`, `settings.js`, `match.js`, `learn.js`, `debug.js`
 5. `js/app.js`
 
-The stylesheets load in this order: `css/base.css`, `css/menus.css`, `css/match.css`, `css/fx.css`, `css/select.css` (the versus character select and its VS splash), and last `css/anim.css`, which holds the menu animation (the title's logo, glyphs and selector, the screen wipe that `dom.show` starts, and the entrances of campaign, settings and help) and switches all of it off under `body.rm`. Each keeps its phone rules in media queries at its own end, next to the rules they change.
+The stylesheets load in this order: `css/base.css`, `css/menus.css`, `css/match.css`, `css/fx.css`, `css/select.css` (the versus character select and its VS splash), `css/learn.css` (Learn mode), and last `css/anim.css`, which holds the menu animation (the title's logo, glyphs and selector, the screen wipe that `dom.show` starts, and the entrances of campaign, settings and help) and switches all of it off under `body.rm`. Each keeps its phone rules in media queries at its own end, next to the rules they change.
 
 ## The parts
 
@@ -61,6 +63,8 @@ The ports are described in `js/ports.js` as JSDoc contracts. A port is a plain o
 The adapters in `js/adapters/` are the only code that touches localStorage (`storage.js`), WebAudio (`audio.js`), image paths (`art.js`) and the effects canvas (`fx.js`).
 
 The screens in `js/ui/` each export a function that takes the app object and returns what other screens may call. `dom.js` holds the shared helpers (`$`, `esc`, `show`, `modal`, `toast`) and the menu keys. `match.js` is the largest, since it runs a whole match: the panes, meters, sprites, effect cues, the loop, input, pause and results.
+
+Learn mode is `js/ui/learn.js`. Its lessons are pure data in `js/core/learn/<track>.js`, read by the rules in `js/core/learn/check.js`, and Nico's pseudocode runs in `js/core/pseudo.js`. Typing lessons drive the match engine directly, so the caret behaves exactly as in a match. Free code goes through the safety pre-check in `js/core/learn/safety.js` and then the optional Runner port. `docs/LEARN.md` describes the lesson format.
 
 `js/app.js` loads the settings and progress, creates the adapters, fills the ports, builds the screens and shows the title.
 
@@ -73,6 +77,7 @@ The hidden debug menu for balancing is `js/ui/debug.js` with its look in `css/de
 - A function to type goes in `js/core/packs/<language>.js`.
 - A change to a menu goes in its file in `js/ui/` and its look in `css/menus.css` (the versus select has its own, `css/select.css`).
 - A change to the match screen goes in `js/ui/match.js` and `css/match.css`, and a new hit effect in `js/adapters/fx.js` and `css/fx.css`.
+- A lesson goes in `js/core/learn/<track>.js`, in the format of `docs/LEARN.md`, and `node --test tests/` checks it.
 - Saved data goes through `js/adapters/storage.js`. Anything read back from storage is vetted there, so old saves keep loading.
 - A synthesized sound or song goes in `js/adapters/audio.js`, and a recorded one only needs a file and a line in `assets/audio/audio.json` (see `docs/AUDIO.md`).
 - A new kind of outside dependency gets a port in `js/ports.js`, an adapter in `js/adapters/`, and a line in `js/app.js`.

@@ -8,7 +8,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const back = { versus: 'title', campaign: 'title', settings: 'title', help: 'title' };
+  const back = { versus: 'title', campaign: 'title', settings: 'title', help: 'title', learn: 'title' };
 
   const dom = { $, $$, esc, coarse, screen: 'title' };
   // The screen switches at once; the wipe (css/anim.css) is only decoration on top and never takes pointer events.
@@ -36,6 +36,7 @@
   document.addEventListener('keydown', (e) => {
     const screen = dom.screen, modalOpen = dom.modalOpen();
     if (screen === 'game' && !modalOpen) return;
+    if (e.target.matches && e.target.matches('input, textarea') && !modalOpen) return; // typing in a lesson (js/ui/learn.js handles its own keys)
     const root = modalOpen ? $('#modal') : $('#s-' + screen);
     const items = $$('.btn:not(:disabled), .chip, .lvl:not(:disabled)', root).filter((b) => b.offsetParent);
     const i = items.indexOf(document.activeElement);

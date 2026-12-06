@@ -11,8 +11,11 @@
    *   pressure, mistakes, skill, music, sfx). Screens change it in place and then call saveSettings().
    * @property {Object} progress  Campaign progress and the last versus picks, loaded and vetted (done, unlocked, char,
    *   outfit, vs, seenPerk). Screens change it in place and then call saveProgress().
+   * @property {Object} learn  Learn mode progress, vetted: {done: {'track/lesson': stars 1 to 3}, skip: {'track/stage': 1}}.
+   *   js/ui/learn.js changes it in place and then calls saveLearn().
    * @property {function(): void} saveSettings
    * @property {function(): void} saveProgress
+   * @property {function(): void} saveLearn
    * @property {function(Object): void} appendLog  Adds one finished round to the match log (the last 60 are kept).
    * @property {function(): string} logText  The match log as JSON text, for "Copy match log".
    * @property {function(): Object} loadDebug  The debug menu's saved state {on, preset} (js/ui/debug.js checks the preset).
@@ -86,7 +89,7 @@
     /** @type {RunnerPort} */ runner: null,
     // Called once by js/app.js; refuses an adapter that lacks a method its port promises.
     fill(adapters) {
-      const need = { storage: ['saveSettings', 'saveProgress', 'appendLog', 'logText', 'loadDebug', 'saveDebug'], audio: ['init', 'vol', 'music'],
+      const need = { storage: ['saveSettings', 'saveProgress', 'saveLearn', 'appendLog', 'logText', 'loadDebug', 'saveDebug'], audio: ['init', 'vol', 'music'],
         art: ['url', 'screen', 'scene', 'map', 'expression', 'tinted', 'accent'], fx: ['init', 'spark', 'volley', 'ring', 'float', 'shake', 'cutin'] };
       need.runner = ['run'];
       for (const [port, methods] of Object.entries(need)) {

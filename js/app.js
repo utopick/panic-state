@@ -28,10 +28,11 @@
       if (id === 'versus') app.versus.render();
       if (id === 'campaign') app.campaign.render();
       if (id === 'settings') app.settings.render();
+      if (id === 'learn') app.learn.render();
       dom.show(id);
     },
   };
-  for (const name of ['title', 'versus', 'campaign', 'settings', 'match']) app[name] = PS.ui[name](app);
+  for (const name of ['title', 'versus', 'campaign', 'settings', 'match', 'learn']) app[name] = PS.ui[name](app);
   app.debug = PS.ui.debug(app); // hidden balance menu (Ctrl+Shift+D, F9 or ?debug=1)
 
   // browsers only start audio after a user gesture
@@ -41,5 +42,5 @@
   app.applySettings(); app.match.vh(); dom.show('title');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const m = app.match; // for the end-to-end test
-  window.__panic = { audioState: () => audio.ctx && audio.ctx.state, E: app.E, get G() { return m.G; }, startLevel: m.startLevel, startVersus: m.startVersus, versus: app.versus, P, S };
+  window.__panic = { audioState: () => audio.ctx && audio.ctx.state, E: app.E, get G() { return m.G; }, startLevel: m.startLevel, startVersus: m.startVersus, versus: app.versus, learn: app.learn, P, S };
 })();
