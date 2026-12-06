@@ -1,5 +1,5 @@
 /* Panic State storage adapter (the StoragePort in js/ports.js): settings, progress and the match log in localStorage
-   under panic.settings, panic.progress and panic.log. Everything read back is vetted, because old or hand-edited
+   under panic.settings, panic.progress, panic.log and panic.debug. Everything read back is vetted, because old or hand-edited
    storage must not break the game. */
 (function () {
   'use strict';
@@ -27,6 +27,9 @@
       saveProgress: () => save('panic.progress', P),
       appendLog(entry) { const log = readLog(); log.push(entry); save('panic.log', log.slice(-60)); },
       logText: () => localStorage.getItem('panic.log') || '[]',
+      // the debug menu's state {on, preset} (js/ui/debug.js vets the preset with js/core/tuning.js before using it)
+      loadDebug: () => load('panic.debug', { on: false, preset: {} }),
+      saveDebug: (v) => save('panic.debug', v),
     };
   };
 })();

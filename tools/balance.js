@@ -11,6 +11,7 @@ const PACK_DIR = path.join(ROOT, 'js/core/packs');
 for (const f of fs.readdirSync(PACK_DIR).filter((f) => f.endsWith('.js')).sort()) require(path.join(PACK_DIR, f));
 const E = require(path.join(ROOT, 'js/core/engine.js'));
 const R = require(path.join(ROOT, 'js/core/roster.js'));
+const T = require(path.join(ROOT, 'js/core/tuning.js'));
 const EFFECTS = ['flood', 'jitter', 'jobs', 'gc'];
 
 // Only packs the engine can play: every effect present (a pack still being written is skipped, not fatal).
@@ -24,32 +25,9 @@ function playablePacks() {
   return out;
 }
 
-/* ---------- overrides: merged into E.RULES and E.LANG, undone by restore() ---------- */
-function parseValue(v) { try { return JSON.parse(v); } catch { return v; } }
-function setPath(o, keys, v) {
-  const head = keys[0].toLowerCase(), tbl = head === 'rules' ? E.RULES : head === 'lang' ? E.LANG : null;
-  if (!tbl || keys.length < 2) throw new Error(`override must start with rules. or lang.: ${keys.join('.')}`);
-  let t = tbl;
-  for (const k of keys.slice(1, -1)) t = t[k] = t[k] && typeof t[k] === 'object' ? t[k] : {};
-  o.push([t, keys[keys.length - 1], Object.prototype.hasOwnProperty.call(t, keys[keys.length - 1]), t[keys[keys.length - 1]]]);
-  t[keys[keys.length - 1]] = v;
-}
-// overrides: {rules:{...}, lang:{c:{flood:15}}} and/or ['rules.flood=14', ...]. Returns a restore function.
-function applyOverrides(json, sets) {
-  const undo = [];
-  const walk = (obj, keys) => {
-    for (const [k, v] of Object.entries(obj)) {
-      if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, keys.concat(k)); else setPath(undo, keys.concat(k), v);
-    }
-  };
-  if (json) walk(json, []);
-  for (const s of sets || []) {
-    const i = s.indexOf('=');
-    if (i < 0) throw new Error(`--set needs key=value: ${s}`);
-    setPath(undo, s.slice(0, i).split('.'), parseValue(s.slice(i + 1)));
-  }
-  return () => { for (const [t, k, had, v] of undo.reverse()) { if (had) t[k] = v; else delete t[k]; } };
-}
+/* ---------- overrides: merged into the engine and roster tables by js/core/tuning.js, undone by restore() ---------- */
+// overrides: {rules:{...}, lang:{c:{flood:15}}, versus, skill, rhythm, boss} and/or ['rules.flood=14', ...]. Returns a restore function.
+const applyOverrides = (json, sets) => T.apply({ E, R }, json, sets);
 
 /* ---------- one round and one match ---------- */
 const TIERS = [[0, 1, 2], [1, 2, 3, 4], [2, 3, 4, 5]]; // as js/ui/match.js beginRound() for versus
@@ -99,8 +77,8 @@ function playMatch(a, b, packs, o, seed) {
 function profile(char, o) {
   const c = R.CHARS[char] || {}, rhythm = c.rhythm || 'steady';
   if (o.profiles) { // the boss profile when the character is a boss, else the versus rival on Normal
-    const b = R.BOSS_AI[char];
-    return b ? { cps: b[0], err: b[1], rhythm: b[2] } : { cps: 3.0, err: .035, rhythm };
+    const b = R.BOSS_AI[char], sk = R.SKILL.normal.m; // as js/ui/match.js on Normal (without the boss's chapter bonus)
+    return b ? { cps: b[0] * sk, err: b[1] / sk, rhythm: b[2] } : { cps: T.VS_AI.cps * sk, err: T.VS_AI.err / sk, rhythm };
   }
   return { cps: o.cps, err: o.err, rhythm: o.rhythm };
 }
@@ -118,11 +96,13 @@ function entrants(o, packs) {
 }
 
 function run(opts) {
-  const o = Object.assign({ runs: 100, rounds: 3, seed: 1, dt: 50, cps: 3.0, err: .035, rhythm: 'steady', pressure: 'standard', timer: 99 }, opts);
+  const o = Object.assign({ runs: 100, rounds: 3, seed: 1, dt: 50, rhythm: 'steady', pressure: 'standard', timer: 99 }, opts);
   const pr = R.PRESSURE[o.pressure];
   if (!pr) throw new Error(`unknown pressure ${o.pressure} (${Object.keys(R.PRESSURE).join('|')})`);
   o.rate = pr.vs; o.timeMs = o.timer === 'off' || !o.timer ? null : o.timer * 1000;
   const restore = applyOverrides(o.override, o.set);
+  if (o.cps == null) o.cps = T.VS_AI.cps; // the equal typist is the Normal versus rival, overrides included
+  if (o.err == null) o.err = T.VS_AI.err;
   try {
     const packs = playablePacks(), ents = entrants(o, packs);
     if (ents.length < 2) throw new Error('need at least two entrants');
@@ -231,4 +211,4 @@ if (require.main === module) {
   console.log(o.json ? JSON.stringify(r, null, 2) : text(r));
 }
 
-module.exports = { run, text, parseArgs, applyOverrides, playablePacks, E };
+module.exports = { run, text, parseArgs, applyOverrides, playablePacks, E, R, T };

@@ -44,10 +44,10 @@ Everything hangs off one global object, `window.PS`. The core puts `PS.Engine`, 
 
 There is no bundler, so `index.html` loads classic scripts in this order, and each file only uses what came before it (the screens look up each other through the app object at the moment they need one, so their order among themselves only matters for `dom.js`, which comes first):
 
-1. `js/core/packs/*.js`, `js/core/engine.js`, `js/core/roster.js`
+1. `js/core/packs/*.js`, `js/core/engine.js`, `js/core/roster.js`, `js/core/tuning.js`
 2. `js/ports.js`
 3. `js/adapters/storage.js`, `audio.js`, `art.js`, `fx.js`
-4. `js/ui/dom.js`, `title.js`, `versus.js`, `campaign.js`, `settings.js`, `match.js`
+4. `js/ui/dom.js`, `title.js`, `versus.js`, `campaign.js`, `settings.js`, `match.js`, `debug.js`
 5. `js/app.js`
 
 The stylesheets load in this order: `css/base.css`, `css/menus.css`, `css/match.css`, `css/fx.css`, `css/select.css` (the versus character select and its VS splash), and last `css/anim.css`, which holds the menu animation (the title's logo, glyphs and selector, the screen wipe that `dom.show` starts, and the entrances of campaign, settings and help) and switches all of it off under `body.rm`. Each keeps its phone rules in media queries at its own end, next to the rules they change.
@@ -63,6 +63,8 @@ The adapters in `js/adapters/` are the only code that touches localStorage (`sto
 The screens in `js/ui/` each export a function that takes the app object and returns what other screens may call. `dom.js` holds the shared helpers (`$`, `esc`, `show`, `modal`, `toast`) and the menu keys. `match.js` is the largest, since it runs a whole match: the panes, meters, sprites, effect cues, the loop, input, pause and results.
 
 `js/app.js` loads the settings and progress, creates the adapters, fills the ports, builds the screens and shows the title.
+
+The hidden debug menu for balancing is `js/ui/debug.js` with its look in `css/debug.css` (loaded last). It reads and writes the balance values through `js/core/tuning.js`, which `tools/balance.js` uses too, and it is explained in `tools/balance.md`.
 
 ## Where a change goes
 

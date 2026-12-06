@@ -1,0 +1,38 @@
+/* Panic State debug menu (js/ui/debug.js): a framed panel over every screen, only built once it is opened. */
+#dbg { position: absolute; inset: 16px; z-index: 55; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; background: rgba(5, 11, 14, .94);
+  font: .9rem var(--mono); color: var(--ink); width: min(1100px, calc(100% - 32px)); margin: 0 auto; }
+.dbg-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dbg-head > b { color: var(--amber); letter-spacing: .12em; }
+.dbg-tabs { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.dbg-live { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.dbg-body { flex: 1; min-height: 0; overflow: auto; padding-right: 6px; }
+#dbg h3 { margin: 14px 0 6px; color: var(--teal); font: 700 .85rem var(--mono); letter-spacing: .1em; }
+#dbg p { margin: 6px 0; color: #cbd6d3; }
+#dbg input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--teal); }
+.dbg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 18px; }
+.dbg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.dbg-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbg-row.chg > span:first-child { color: var(--amber); font-weight: 700; }
+.dbg-num { display: flex; align-items: center; gap: 4px; }
+.dbg-in, .dbg-num input { background: #08151a; color: var(--ink); border: 1px solid var(--dim); font: .95rem var(--mono); padding: 6px 8px; min-height: 36px; }
+.dbg-num input { width: 86px; text-align: right; }
+.dbg-in:focus, .dbg-num input:focus { outline: 2px solid var(--teal); outline-offset: -1px; }
+#dbg-filter, #dbg-logf { width: min(320px, 100%); }
+#dbg .btn.mini { min-height: 36px; padding: 4px 12px; }
+.dbg-num .btn.mini { min-width: 36px; justify-content: center; padding: 4px 8px; }
+.dbg-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.dbg-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.dbg-status { color: var(--amber); min-height: 1.4em; }
+.dbg-stats, .dbg-cmd { white-space: pre-wrap; word-break: break-all; background: #08151a; padding: 8px 10px; margin: 6px 0; color: var(--teal); }
+.dbg-log { white-space: pre; font: .8rem/1.45 var(--mono); color: #cbd6d3; overflow-x: auto; }
+#dbg-json { width: 100%; min-height: 160px; resize: vertical; }
+.dbg-err { color: var(--red) !important; }
+#dbg-tag { position: absolute; left: 8px; bottom: 8px; z-index: 54; background: var(--amber); color: #000; border: 0; font: 900 .7rem var(--mono); letter-spacing: .1em; padding: 3px 8px; cursor: pointer; opacity: .85; }
+
+@media (max-width: 860px) {
+  #dbg { inset: 6px; width: auto; padding: 10px; font-size: .85rem; }
+  .dbg-sides { grid-template-columns: 1fr; }
+  .dbg-grid { grid-template-columns: 1fr; }
+  .dbg-num input { width: 72px; }
+  #dbg .btn.mini, .dbg-num .btn.mini { min-height: 40px; }
+}

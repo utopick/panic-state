@@ -20,7 +20,7 @@
       const sk = SKILL[S.skill].m, rival = P.vs.p[1], c = CHARS[rival];
       G = { kind: 'versus', wins: [0, 0], round: 1, rate: PRESSURE[S.pressure].vs,
         cfg: [sideCfg(P.vs.p[0], P.vs.o[0], [P.vs.l[0]], { alt: P.vs.a[0] }),
-          sideCfg(rival, P.vs.o[1], [P.vs.l[1]], { alt: P.vs.a[1], ai: { cps: 3.0 * sk, err: .035 / sk, rhythm: c.rhythm || 'steady' } })] };
+          sideCfg(rival, P.vs.o[1], [P.vs.l[1]], { alt: P.vs.a[1], ai: { cps: PS.tuning.VS_AI.cps * sk, err: PS.tuning.VS_AI.err / sk, rhythm: c.rhythm || 'steady' } })] };
       beginRound();
     }
 
@@ -394,7 +394,7 @@
     });
     kb.addEventListener('compositionstart', () => (kb.composing = true));
     kb.addEventListener('compositionend', () => { kb.composing = false; setTimeout(() => { kb.value = ''; prevVal = ''; }, 0); });
-    kb.addEventListener('blur', () => setTimeout(() => { if (dom.screen === 'game' && !modalOpen() && G && !G.paused && !coarse) focusKb(); }, 0));
+    kb.addEventListener('blur', () => setTimeout(() => { if (dom.screen === 'game' && !modalOpen() && G && !G.paused && !coarse && !document.activeElement?.closest('#dbg')) focusKb(); }, 0)); // #dbg: the debug menu (js/ui/debug.js)
     $('#arena').addEventListener('pointerdown', () => setTimeout(focusKb, 0));
     $('#s-game').addEventListener('click', (e) => { if (G && G.over && !e.target.closest('.btn')) continueAfter(); else focusKb(); });
     $('#g-super').addEventListener('pointerdown', (e) => e.preventDefault()); // keep the soft keyboard up

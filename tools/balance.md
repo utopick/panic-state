@@ -26,8 +26,8 @@ That plays every language against every other one, 400 matches per pairing, with
 - `--timer 99|60|off`: the round timer in seconds (default 99, like the game).
 - `--seed S`: the seed (default 1). The same seed and options always give the same numbers.
 - `--json` prints everything as JSON, and `--out file.json` also writes it to a file.
-- `--override changes.json`: a JSON file merged into the engine's tables before the run, such as `{"rules": {"flood": 14}, "lang": {"c": {"flood": 15}, "asm": {"clear": 11}}}`.
-- `--set key=value`, as often as you like: the same thing inline, for example `--set rules.flood=14 --set lang.c.flood=15`. Keys start with `rules.` or `lang.`.
+- `--override changes.json`: a JSON file merged into the game's tables before the run, such as `{"rules": {"flood": 14}, "lang": {"c": {"flood": 15}, "asm": {"clear": 11}}}`. Besides `rules` and `lang` it takes the computer typists: `versus` (the Normal versus rival, `cps` and `err`, which is also the equal typist of `--matrix` when you give no `--skill`), `boss` (each boss's `cps`, `err` and `rhythm`, used by `--profiles`), `rhythm` (each character's rhythm, `steady`, `bursts` or `uneven`) and `skill` (the Easy, Normal and Hard multipliers; the simulator plays on Normal). The format is the debug menu's, read by `js/core/tuning.js`.
+- `--set key=value`, as often as you like: the same thing inline, for example `--set rules.flood=14 --set lang.c.flood=15 --set boss.vale.cps=2.6`. Keys start with `rules.`, `lang.`, `versus.`, `boss.`, `rhythm.` or `skill.`.
 
 Overrides only live for the run and never touch the files.
 
@@ -66,6 +66,14 @@ An agent (or you) can tune the game without editing code until the numbers are r
 
 Language perks that the engine does not yet have (for example a new pack with no `LANG` entry) can be tried the same way with `--set lang.asm.clear=11`, because an override can add a new entry as well as change one.
 
+## The debug menu and the round trip
+
+The game has a hidden debug menu for tuning by hand. Press Ctrl+Shift+D or F9 on any screen, or open the page with `?debug=1` at the end of its address, and it appears over whatever is showing. It lists every value of `RULES` and `LANG` (new perks such as `ease` show up by themselves), plus the versus rival, the bosses, the character rhythms and the skill multipliers, and a change takes effect at once in the running game. During a match the menu pauses the round while it is open, unless you tick LIVE, and its Match tab can set either side's load, fill or empty the Overdrive bar, hit a side with any effect, change the time left, crash a side, switch the rival's AI off or change its speed, lock your own load, step the engine one tick at a time and run it at half, double or four times the speed. The Log tab lists the engine's events as they happen, next to keys per second, functions, clean share, chain and the load each side takes in and clears per second.
+
+The Presets tab shows your changes as JSON, holding only the values that differ from the defaults, and that JSON is exactly what `--override` reads. The menu keeps it in the browser under `panic.debug` and applies it again when the page loads, but only while debug is on, so a player who never opened the menu never gets it. A small TUNED tag in the corner says when a tuning is active, and DEBUG OFF puts the defaults back and stops applying it (the saved tuning stays for the next time).
+
+So a value that felt right by hand can be checked at scale: press DOWNLOAD, put `panic-tuning.json` in the repository folder and run `node tools/balance.js --matrix --runs 400 --override panic-tuning.json`, or copy the `--set` line the menu prints under it, which needs no file. It works the other way too. When the simulator finds a promising set of values, write them into a JSON file of the same shape, paste it into the Presets tab and press IMPORT, then play a few rounds to feel whether the numbers that look fair are also fun. Import refuses unknown keys and values outside a sane range (from 0 to ten times the default), so a typo cannot slip in. Once a tuning has survived both, move the values into `js/core/engine.js` or `js/core/roster.js`, press RESET TO DEFAULTS in the menu and run the tests.
+
 ## Tests
 
-`node --test tests/balance.test.js` checks that a small run finishes, that the same seed gives the same result, and that an override changes the outcome and is undone afterwards.
+`node --test tests/balance.test.js` checks that a small run finishes, that the same seed gives the same result, and that an override changes the outcome and is undone afterwards. `node --test tests/tuning.test.js` checks the tuning format itself: that applying, diffing and resetting round-trip, that import validation refuses bad keys and values, and that the simulator honours the AI values. `tests/e2e_debug.py` drives the debug menu in Chrome, served the same way as `tests/e2e.py`.

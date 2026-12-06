@@ -32,6 +32,7 @@
     },
   };
   for (const name of ['title', 'versus', 'campaign', 'settings', 'match']) app[name] = PS.ui[name](app);
+  app.debug = PS.ui.debug(app); // hidden balance menu (Ctrl+Shift+D, F9 or ?debug=1)
 
   // browsers only start audio after a user gesture
   const firstGesture = () => { audio.init(); if (dom.screen !== 'game') audio.music('menu'); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
