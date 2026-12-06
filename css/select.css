@@ -92,6 +92,23 @@
 @keyframes vs-slam { from { opacity: 0; scale: 3; } }
 body.rm #s-versus *, body.rm .sel-vs * { animation: none !important; }
 
+/* hidden characters (js/core/unlocks.js): the blacked-out pose on a side panel, and the NEW CHALLENGER card (js/app.js) */
+.sel-pose.dark { filter: brightness(0) drop-shadow(0 0 2px #46595a); opacity: .9; }
+.sel-pose.dark.in { animation: none; }
+.unlock { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.unlock .ul-tag { font: italic 900 clamp(1.5rem, 4.5vw, 2.6rem)/1 var(--sans); color: #fff; letter-spacing: .02em; text-shadow: -3px 0 var(--teal), 3px 0 var(--amber);
+  animation: ul-tag .6s steps(2) 3; }
+.unlock .ul-pose { position: relative; height: min(42vh, 360px); aspect-ratio: 3 / 4;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--a) 35%, transparent), transparent); }
+.unlock .ul-pose img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; object-position: center bottom; animation: ul-reveal 1.6s .3s ease-out both;
+  filter: drop-shadow(3px 0 0 var(--a)) drop-shadow(-3px 0 0 var(--a)) drop-shadow(0 3px 0 var(--a)) drop-shadow(0 -3px 0 var(--a)); }
+.unlock h2 { font: italic 900 clamp(1.8rem, 5vw, 3rem)/1 var(--sans); text-transform: uppercase; text-shadow: 3px 3px 0 var(--a); }
+.unlock .row { width: 100%; }
+@keyframes ul-reveal { 0%, 35% { filter: brightness(0) drop-shadow(3px 0 0 var(--a)) drop-shadow(-3px 0 0 var(--a)) drop-shadow(0 3px 0 var(--a)) drop-shadow(0 -3px 0 var(--a)); }
+  60% { filter: brightness(2.2) drop-shadow(3px 0 0 var(--a)) drop-shadow(-3px 0 0 var(--a)) drop-shadow(0 3px 0 var(--a)) drop-shadow(0 -3px 0 var(--a)); } }
+@keyframes ul-tag { 50% { opacity: .4; } }
+body.rm .unlock * { animation: none !important; }
+
 @media (max-width: 860px) {
   .sel-time { position: relative !important; top: auto; left: auto; translate: none; align-self: center; margin: -4px 0 -8px; font-size: 2.4rem; padding: 0 22px; }
   .sel-grid { margin-top: 0; }

@@ -444,10 +444,10 @@
         play(i, won ? 'vkb' : r.winner == null || !won ? 'dkb' : 'vkb', true);
         showResult(i, won, won ? `${CHARS[G.cfg[i].char].name} wins` : null);
       });
-      if (r.winner === 1 && !matchMedia('(max-width: 860px)').matches) $('#arena').classList.add('swap'); // the survivor moves to the left half
       if (r.winner === 0) audio.fx.win();
       $('#g-mode').textContent = (r.reason === 'time' ? (r.winner == null ? 'TIME · DRAW' : 'TIME') : r.winner == null ? 'DOUBLE CRASH · DRAW' : 'ROUND OVER') + ` · ${G.wins[0]}–${G.wins[1]}`;
       if (matchDone && G.kind === 'level' && G.wins[0] >= 2) {
+        G.before = app.unlocks(); // beating the last boss unlocks HALCYON: continueAfter shows the card once
         const ch = CHAPTERS[G.chapter]; P.done[ch.id] = 10; P.unlocked = Math.max(P.unlocked, Math.min(7, G.chapter + 2)); if (G.chapter === 6) P.unlocked = 8; saveP();
       }
       $('#g-foot').innerHTML = `<span><kbd>ENTER</kbd> ${matchDone ? 'FINISH' : 'NEXT ROUND'}</span>`;
@@ -488,9 +488,10 @@
       }
       if (G.wins[0] < 2 && G.wins[1] < 2) { G.round++; beginRound(); return; }
       const won = G.wins[0] >= 2;
+      if (G.kind === 'level' && G.before) { const b = G.before; G.before = null; if (app.celebrate(b, continueAfter)) return; }
       if (G.kind === 'level') {
         const ch = CHAPTERS[G.chapter], last = G.chapter === 6;
-        const text = won ? (last ? 'HALCYON is down and the mainframe is yours. The Cibercafé Shopkeeper is now unlocked in Versus.' : `${CHARS[ch.boss].name} is beaten. ${CHAPTERS[G.chapter + 1].name} is unlocked.`) : `${CHARS[ch.boss].name} wins the duel ${G.wins[1]}–${G.wins[0]}. Retry the same duel whenever you are ready.`;
+        const text = won ? (last ? 'HALCYON is down and the mainframe is yours. You can now play as HALCYON in Versus and the campaign.' : `${CHARS[ch.boss].name} is beaten. ${CHAPTERS[G.chapter + 1].name} is unlocked.`) : `${CHARS[ch.boss].name} wins the duel ${G.wins[1]}–${G.wins[0]}. Retry the same duel whenever you are ready.`;
         const md = modal(`<h2>${won ? 'Chapter complete' : 'Duel lost'}</h2><p>${esc(text)}</p><div class="row">${won && !last ? '<button class="btn warm" id="r-next">Next chapter</button>' : ''}<button class="btn" id="r-retry">${won ? 'Replay duel' : 'Retry duel'}</button><button class="btn" id="r-menu" data-close>Campaign</button></div>`);
         if (won && !last) $('#r-next', md).onclick = () => { closeModal(); app.campaign.select(G.chapter + 1); startLevel(G.chapter + 1, Math.min(10, doneOf(CHAPTERS[G.chapter + 1]) + 1)); };
         $('#r-retry', md).onclick = () => { closeModal(); startLevel(G.chapter, 10); };

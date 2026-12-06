@@ -46,7 +46,7 @@ Everything hangs off one global object, `window.PS`. The core puts `PS.Engine`, 
 
 There is no bundler, so `index.html` loads classic scripts in this order, and each file only uses what came before it (the screens look up each other through the app object at the moment they need one, so their order among themselves only matters for `dom.js`, which comes first):
 
-1. `js/core/packs/*.js`, `js/core/engine.js`, `js/core/roster.js`, `js/core/tuning.js`, `js/core/pseudo.js`, then `js/core/learn/check.js`, `safety.js` and the track files
+1. `js/core/packs/*.js`, `js/core/engine.js`, `js/core/roster.js`, `js/core/tuning.js`, `js/core/pseudo.js`, then `js/core/learn/check.js`, `safety.js` and the track files, then `js/core/unlocks.js`
 2. `js/ports.js`
 3. `js/adapters/storage.js`, `audio.js`, `art.js`, `fx.js`
 4. `js/ui/dom.js`, `title.js`, `versus.js`, `campaign.js`, `settings.js`, `match.js`, `learn.js`, `debug.js`
@@ -78,6 +78,7 @@ The hidden debug menu for balancing is `js/ui/debug.js` with its look in `css/de
 - A change to a menu goes in its file in `js/ui/` and its look in `css/menus.css` (the versus select has its own, `css/select.css`).
 - A change to the match screen goes in `js/ui/match.js` and `css/match.css`, and a new hit effect in `js/adapters/fx.js` and `css/fx.css`.
 - A lesson goes in `js/core/learn/<track>.js`, in the format of `docs/LEARN.md`, and `node --test tests/` checks it.
+- Who is hidden and what unlocks them goes in `js/core/unlocks.js`, with a test in `tests/unlocks.test.js`. Unlocks are always worked out from the campaign and Learn progress, and only the cards already shown are saved (`P.shown`).
 - Saved data goes through `js/adapters/storage.js`. Anything read back from storage is vetted there, so old saves keep loading.
 - A synthesized sound or song goes in `js/adapters/audio.js`, and a recorded one only needs a file and a line in `assets/audio/audio.json` (see `docs/AUDIO.md`).
 - A new kind of outside dependency gets a port in `js/ports.js`, an adapter in `js/adapters/`, and a line in `js/app.js`.

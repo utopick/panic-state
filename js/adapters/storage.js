@@ -1,5 +1,5 @@
 /* Panic State storage adapter (the StoragePort in js/ports.js): settings, progress, Learn mode progress and the match log
-   in localStorage under panic.settings, panic.progress, panic.learn, panic.log and panic.debug. Everything read back is vetted, because old or hand-edited
+   in localStorage under panic.settings, panic.progress (campaign, versus picks and the unlock cards already shown), panic.learn, panic.log and panic.debug. Everything read back is vetted, because old or hand-edited
    storage must not break the game. */
 (function () {
   'use strict';
@@ -20,6 +20,8 @@
     P.vs.o = P.vs.o || ['original', 'original'];
     P.vs.a = [0, 1].map((i) => { const a = (P.vs.a || [])[i] | 0; return a >= 0 && a < ALTS.length ? a : 0; }); // colour alts
     P.unlocked = Math.max(1, Math.min(7, P.unlocked | 0));
+    // which unlocks already had their NEW CHALLENGER card (js/app.js celebrate); the unlocks themselves come from progress
+    P.shown = P.shown && typeof P.shown === 'object' && !Array.isArray(P.shown) ? P.shown : {};
     // Learn mode: {done: {'track/lesson': stars 1-3}, skip: {'track/stage': 1}} (js/core/learn/check.js reads it)
     const raw = load('panic.learn', {}), learn = { done: {}, skip: {} };
     for (const [k, v] of Object.entries(raw.done || {})) if (/^[a-z]+\/[a-z0-9-]+$/.test(k) && v >= 1) learn.done[k] = Math.min(3, v | 0);

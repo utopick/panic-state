@@ -101,7 +101,7 @@
  <section class="screen" id="s-settings" data-bg="arcade" hidden>
   <header class="rail head"><b>PANIC STATE</b><span>SETTINGS</span></header>
   <div class="frame set-panel"><h2>Display &amp; input</h2><div id="set-rows"></div>
-   <div class="set-btns"><button class="btn" id="set-log">Copy match log</button><button class="btn" id="set-reset">Reset progress</button><button class="btn" id="set-back" data-key="b">Back</button></div></div>
+   <div class="set-btns"><button class="btn" id="set-log">Copy match log</button><button class="btn" id="set-reset">Reset campaign</button><button class="btn" id="set-reset-learn">Reset Learn</button><button class="btn" id="set-back" data-key="b">Back</button></div></div>
   <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CHANGE</span><span><kbd>B</kbd> BACK</span></footer>
  </section>
 
@@ -120,6 +120,7 @@
    <p>Versus adds two more. Assembly is powerful but hard: it clears 19 and floods for 18, a clean function adds 10 extra to your Overdrive bar, and in Hardcore every wrong key costs 4. Prompt is plain English, so it is the easiest to type, but it clears only 10 and floods for only 9, with no bonus except that a Hardcore typo costs only 1. The computer types each language at its own pace, quickest in English and slowest in assembly.</p>
    <h3>Modes</h3>
    <p>In the campaign you work through seven chapters. Levels 1 to 9 are assignments where you finish a quota of functions before the clock runs out, and level 10 is a duel against the chapter's boss. In Versus you pick any two characters and languages and play against the computer. Rounds are first to two wins. Watch out for HALCYON: once its load passes 70% it drops to assembly for the rest of the round.</p>
+   <p>Some fighters are hidden at first and show as black silhouettes marked ???. Put the cursor on one to see what unlocks it. Beating the campaign unlocks HALCYON, finishing any language track in Learn unlocks Nico, finishing the Shopkeeper's track unlocks the Shopkeeper, and finishing the Functions stage of every language track unlocks Mina's Academy outfit. Settings has one button to reset the campaign and another to reset Learn, and each one locks again only the fighters that came from it.</p>
    <h3>Learn</h3>
    <p>Learn mode teaches coding and prompting at your own pace, with no load and no rival. Pick a track: Nico's track starts from zero with pseudocode written in plain words, the Shopkeeper's track teaches how to write clear prompts for an AI, and each language has its own track in four stages. A lesson may ask you to type code exactly (with the same caret as a match), fill in blanks, answer a question or write code or a prompt yourself. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to check, <kbd>Alt</kbd>+<kbd>H</kbd> for a hint and <kbd>Esc</kbd> to go back. A lesson gives one star for finishing, one for getting it right the first time and one for not needing the hint, and a short skip test at the start of each language stage lets you jump ahead if you already know it.</p>
    <h3>Round timer</h3>
@@ -175,6 +176,7 @@
 <script src="js/core/learn/shopkeeper.js"></script>
 <script src="js/core/learn/python.js"></script>
 <script src="js/core/learn/javascript.js"></script>
+<script src="js/core/unlocks.js"></script>
 <script src="js/ports.js"></script>
 <script src="js/adapters/storage.js"></script>
 <script src="js/adapters/audio.js"></script>

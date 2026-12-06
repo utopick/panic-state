@@ -32,11 +32,16 @@
       });
     }
     $('#set-back').onclick = () => app.dom.show('title');
-    $('#set-reset').onclick = () => {
-      const m = modal('<h2>Reset progress?</h2><p>This clears your campaign levels and unlocks. Settings stay.</p><div class="row"><button class="btn" data-close>Keep it</button><button class="btn warm" id="do-reset">Reset</button></div>');
+    // Campaign and Learn progress reset apart; the hidden characters follow them (js/core/unlocks.js works them out)
+    const confirmReset = (title, text, done) => {
+      const m = modal(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="row"><button class="btn" data-close>Keep it</button><button class="btn warm" id="do-reset">Reset</button></div>`);
       $('[data-close]', m).onclick = closeModal;
-      $('#do-reset', m).onclick = () => { P.done = {}; P.unlocked = 1; app.saveP(); closeModal(); toast('Progress reset'); };
+      $('#do-reset', m).onclick = () => { done(); closeModal(); toast(title.replace('?', '') + ' done'); };
     };
+    $('#set-reset').onclick = () => confirmReset('Reset campaign?', 'This clears your campaign levels, and HALCYON is locked again until you beat the campaign once more. Learn progress and settings stay.',
+      () => { P.done = {}; P.unlocked = 1; app.saveP(); });
+    $('#set-reset-learn').onclick = () => confirmReset('Reset Learn?', "This clears every lesson star and skip test in Learn, so Nico, the Shopkeeper and Mina's Academy outfit are locked again until you finish their tracks. The campaign and settings stay.",
+      () => { storage.learn.done = {}; storage.learn.skip = {}; storage.saveLearn(); });
     $('#set-log').onclick = async () => {
       try { await navigator.clipboard.writeText(storage.logText()); toast('Match log copied'); } catch { toast('Could not copy the log'); }
     };

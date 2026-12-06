@@ -24,6 +24,29 @@
       audio.vol();
       app.match.fitCode();
     },
+    // which hidden characters are open now (js/core/unlocks.js), always worked out from the progress
+    unlocks: () => PS.unlocks.unlocked(P, storage.learn, PS.LEARN.tracks),
+    // after progress changed: a NEW CHALLENGER card for each unlock that `before` did not have and that was never shown,
+    // one after another, then `then`. Returns whether a card opened.
+    celebrate(before, then = () => {}) {
+      const now = app.unlocks(), fresh = Object.keys(now).filter((k) => now[k] && !before[k] && !P.shown[k]);
+      const any = fresh.length > 0;
+      fresh.forEach((k) => (P.shown[k] = 1)); if (any) app.saveP();
+      const next = () => {
+        const k = fresh.shift(); if (!k) return then();
+        const h = PS.unlocks.HIDDEN[k], c = R.CHARS[h.char], ac = c.accent, lk = R.look(h.char, h.outfit);
+        const name = c.name + (h.outfit === 'academy' ? ' · Academy' : '');
+        const m = dom.modal(`<div class="unlock" style="--a:${ac}"><p class="ul-tag">NEW CHALLENGER</p><div class="ul-pose"><img src="${art.url(lk, 'pose')}" alt=""></div>
+          <h2>${dom.esc(name)}</h2><p>${h.outfit === 'academy' ? 'Mina\'s Academy outfit is now yours in Versus and the campaign.' : `${dom.esc(c.name)} is now playable in Versus and the campaign.`}</p>
+          <div class="row"><button class="btn warm" data-close>Continue</button></div></div>`, ac);
+        audio.fx.win();
+        // the Enter that ended the lesson or match must not close the card at once
+        const t0 = performance.now();
+        dom.$('[data-close]', m).onclick = () => { if (performance.now() - t0 < 400) return; dom.closeModal(); next(); };
+      };
+      next();
+      return any;
+    },
     open(id) {
       if (id === 'versus') app.versus.render();
       if (id === 'campaign') app.campaign.render();
@@ -42,5 +65,5 @@
   app.applySettings(); app.match.vh(); dom.show('title');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const m = app.match; // for the end-to-end test
-  window.__panic = { audioState: () => audio.ctx && audio.ctx.state, E: app.E, get G() { return m.G; }, startLevel: m.startLevel, startVersus: m.startVersus, versus: app.versus, learn: app.learn, P, S };
+  window.__panic = { audioState: () => audio.ctx && audio.ctx.state, E: app.E, get G() { return m.G; }, startLevel: m.startLevel, startVersus: m.startVersus, versus: app.versus, learn: app.learn, P, S, L: storage.learn, unlocks: app.unlocks, celebrate: app.celebrate };
 })();

@@ -5,8 +5,6 @@
 .arena { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 46px 46px 1fr; gap: 14px; }
 .pane { position: relative; min-height: 0; overflow: hidden; --a: var(--teal); display: flex; flex-direction: column; padding: 20px 26px 0; }
 .pane[data-side="1"] { --a: var(--amber); }
-.arena.swap .pane[data-side="0"] { order: 4; } .arena.swap .meter[data-m="1"] { order: 1; }
-.arena.swap .meter[data-m="0"] { order: 2; } .arena.swap .pane[data-side="1"] { order: 0; }
 .pane .room { position: absolute; inset: 0; background: center / cover no-repeat; opacity: .38; filter: saturate(.85); }
 .pane .glass { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 12, 16, .86), rgba(6, 12, 16, .6) 60%, rgba(6, 12, 16, .25)); }
 .pane > * { position: relative; }

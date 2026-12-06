@@ -284,7 +284,7 @@
     }
     function success(firstTry, output, extra = '') {
       run.solved = true;
-      const k = C.key(T, X), stars = C.earn(firstTry, run.hinted), best = Math.max(stars, L.done[k] | 0);
+      const k = C.key(T, X), stars = C.earn(firstTry, run.hinted), best = Math.max(stars, L.done[k] | 0), before = app.unlocks();
       L.done[k] = best; save();
       streak = firstTry ? streak + 1 : 0;
       const last = si === T.stages.length - 1 && li === T.stages[si].lessons.length - 1 && !C.nextLesson(L, T);
@@ -297,6 +297,7 @@
       $('#ls-stars').textContent = starText(best);
       btn.check.hidden = true; btn.hint.hidden = true; btn.next.hidden = false; btn.next.textContent = last ? 'Finish' : 'Next';
       btn.next.focus({ preventScroll: true });
+      app.celebrate(before, () => btn.next.focus({ preventScroll: true })); // the lesson that completes an unlock shows its card
     }
     // a skip test question: right or wrong, it counts once and moves on
     function answered(right) {
@@ -307,7 +308,7 @@
       let msg = right ? 'Right.' : 'Not quite.';
       if (lastQ) {
         const passed = skipRun.right >= need;
-        if (passed) { L.skip[T.id + '/' + stage.id] = 1; save(); face(T.host === 'nico' ? 'victory' : 'cheer'); }
+        if (passed) { const before = app.unlocks(); L.skip[T.id + '/' + stage.id] = 1; save(); face(T.host === 'nico' ? 'victory' : 'cheer'); setTimeout(() => app.celebrate(before, () => btn.next.focus({ preventScroll: true }))); }
         msg += passed ? ` You got ${skipRun.right} of ${qs.length}, so you skip "${stage.title}".${T.stages[si + 1] ? ` "${T.stages[si + 1].title}" is open.` : ''}`
           : ` You got ${skipRun.right} of ${qs.length}, and you need ${need}. The lessons of "${stage.title}" will get you there.`;
       }
@@ -317,7 +318,7 @@
     }
     function next() {
       if (!run) return;
-      if (run.skipFree && !run.solved) { L.done[C.key(T, X)] = Math.max(1, L.done[C.key(T, X)] | 0); save(); run.solved = true; }
+      if (run.skipFree && !run.solved) { const before = app.unlocks(); L.done[C.key(T, X)] = Math.max(1, L.done[C.key(T, X)] | 0); save(); run.solved = true; setTimeout(() => app.celebrate(before)); }
       if (!run.solved) return;
       audio.fx.ui();
       const qs = list();
