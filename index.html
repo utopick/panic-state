@@ -86,8 +86,9 @@
    <p>Jitter and jobs share a six-second cooldown on the machine they hit. Sending one while it is blocked delivers 4 load instead, so it is never wasted.</p>
    <h3>Languages</h3>
    <p>Each language changes the rhythm. Python clears 4 extra on a clean function, and in Hardcore it punishes indentation slips. JavaScript's jitter also deals 4 load, but its functions clear only 10. Java clears 16 while its floods hit for 9. Go clears 7 extra on every third clean function in a row. C floods hit for 16, and in Hardcore every wrong key costs 3. Rust blunts the next hit by 4 after a clean function.</p>
+   <p>Versus adds two more. Assembly is powerful but hard: it clears 18 and floods for 18, a clean function adds 6 extra to your Overdrive bar, and in Hardcore every wrong key costs 4. Prompt is plain English, so it is the easiest to type, but it clears only 9 and floods for only 9, with no bonus. The computer types each language at its own pace, quickest in English and slowest in assembly.</p>
    <h3>Modes</h3>
-   <p>In the campaign you work through seven chapters. Levels 1 to 9 are assignments where you finish a quota of functions before the clock runs out, and level 10 is a duel against the chapter's boss. In Versus you pick any two characters and languages and play against the computer. Rounds are first to two wins.</p>
+   <p>In the campaign you work through seven chapters. Levels 1 to 9 are assignments where you finish a quota of functions before the clock runs out, and level 10 is a duel against the chapter's boss. In Versus you pick any two characters and languages and play against the computer. Rounds are first to two wins. Watch out for HALCYON: once its load passes 70% it drops to assembly for the rest of the round.</p>
    <h3>Round timer</h3>
    <p>Duels against a rival or a boss have a round clock at the top of the screen, 99 seconds unless you change it in Settings, and it turns red for the last ten. If nobody has crashed when it reaches zero, the machine with the lower load wins the round, and if the two loads are within half a point it is a draw. Assignments keep their own deadline instead.</p>
    <h3>Specials</h3>
@@ -129,6 +130,8 @@
 <script src="js/core/packs/go.js"></script>
 <script src="js/core/packs/c.js"></script>
 <script src="js/core/packs/rust.js"></script>
+<script src="js/core/packs/asm.js"></script>
+<script src="js/core/packs/prompt.js"></script>
 <script src="js/core/engine.js"></script>
 <script src="js/core/roster.js"></script>
 <script src="js/ports.js"></script>

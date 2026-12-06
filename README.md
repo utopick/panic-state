@@ -6,9 +6,9 @@ Play it in the browser at https://utopick.github.io/panic-state/. It installs as
 
 ## What is in it
 
-The campaign has seven chapters, each with its own language: Academy (Python), Startup (JavaScript), Corporate (Java), Freelance (Go), Legacy Systems (C), Research Lab (Rust) and Rogue AI, which mixes them all. Levels 1 to 9 of a chapter are assignments where you finish a quota of functions before the deadline, and level 10 is a duel against the chapter's boss. Beating a boss unlocks the next chapter, and beating HALCYON unlocks a secret character.
+The campaign has seven chapters, each with its own language: Academy (Python), Startup (JavaScript), Corporate (Java), Freelance (Go), Legacy Systems (C), Research Lab (Rust) and Rogue AI, which mixes them all. HALCYON, the Rogue AI boss, drops to x86-64 assembly once its load passes 70%. Levels 1 to 9 of a chapter are assignments where you finish a quota of functions before the deadline, and level 10 is a duel against the chapter's boss. Beating a boss unlocks the next chapter, and beating HALCYON unlocks a secret character.
 
-Versus lets you pick any two of the eleven characters and any language for each, and play against a computer rival. Rounds are first to two wins.
+Versus lets you pick any two of the twelve characters and any language for each, and play against a computer rival. Rounds are first to two wins. Besides the six campaign languages there are two more you can only pick here. x86-64 assembly is powerful but hard to type, and Prompt, plain English requests to an AI written by Nico, the kid who vibe codes his own games, is the weakest language but by far the fastest to type.
 
 On a computer you see both workstations side by side with the two load bars at the seam. On a phone you see only your own side, with your bar on the left and your rival's on the right, and the on-screen keyboard types the code.
 

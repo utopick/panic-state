@@ -21,10 +21,10 @@ test('the same seed gives the same result', () => {
 
 test('overrides change the outcome and are undone afterwards', () => {
   const flood = B.E.RULES.flood, cFlood = B.E.LANG.c.flood;
-  const base = small({ runs: 10 }), boosted = small({ runs: 10, set: ['lang.c.flood=60'] });
+  const base = small({ runs: 20 }), boosted = small({ runs: 20, set: ['lang.c.flood=60'] });
   assert.notDeepStrictEqual(boosted.matrix, base.matrix);
   assert.ok(boosted.matrix[0][1] > base.matrix[0][1]);
-  const viaJson = small({ runs: 10, override: { lang: { c: { flood: 60 } } } });
+  const viaJson = small({ runs: 20, override: { lang: { c: { flood: 60 } } } });
   assert.deepStrictEqual(viaJson.matrix, boosted.matrix);
   assert.strictEqual(B.E.RULES.flood, flood);
   assert.strictEqual(B.E.LANG.c.flood, cFlood);
@@ -34,4 +34,10 @@ test('command line options parse', () => {
   const o = B.parseArgs(['--runs', '5', '--langs', 'c,go', '--skill', '4,.02', '--set', 'rules.flood=14', '--hardcore', '--timer', 'off']);
   assert.deepStrictEqual([o.runs, o.langs, o.cps, o.err, o.set, o.hardcore, o.timer], [5, ['c', 'go'], 4, .02, ['rules.flood=14'], true, 'off']);
   assert.strictEqual(B.parseArgs(['--profiles']).chars, true);
+});
+
+test('a language ease override speeds up its typist and is undone', () => {
+  const base = small({ runs: 20 }), fast = small({ runs: 20, set: ['lang.c.ease=2'] });
+  assert.ok(fast.matrix[0][1] > base.matrix[0][1], `${fast.matrix[0][1]} > ${base.matrix[0][1]}`);
+  assert.strictEqual(B.E.LANG.c.ease, .9);
 });

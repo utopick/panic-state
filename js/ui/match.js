@@ -6,7 +6,7 @@
   const PS = window.PS;
   PS.ui.match = function (app) {
     const { $, $$, esc, coarse, show, modal, closeModal, modalOpen } = app.dom, dom = app.dom;
-    const { E, PACKS, S, P } = app, { look, CHARS, LANGS, LNAME, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL } = app.R;
+    const { E, PACKS, S, P } = app, { look, CHARS, CAMPAIGN_LANGS, LNAME, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL } = app.R;
     const { audio, art, storage } = app.ports, FX = app.ports.fx, reduced = app.reduced;
 
     /* ---------- game state ---------- */
@@ -27,12 +27,12 @@
     function levelSeed(ci, n) { return E.hash(CHAPTERS[ci].id + ':' + n); }
     function startLevel(ci, n) {
       const ch = CHAPTERS[ci], mixed = ch.lang === 'mixed';
-      const order = mixed ? shuffle(LANGS.slice(), E.rng(levelSeed(ci, n))) : [ch.lang];
+      const order = mixed ? shuffle(CAMPAIGN_LANGS.slice(), E.rng(levelSeed(ci, n))) : [ch.lang];
       const player = sideCfg(P.char, P.outfit, order, {});
       G = { kind: 'level', chapter: ci, level: n, wins: [0, 0], round: 1, last: performance.now() };
       if (n === 10) {
         const [cps, err, rhythm] = BOSS_AI[ch.boss], sk = SKILL[S.skill].m;
-        const bossLangs = mixed ? shuffle(LANGS.slice(), E.rng(levelSeed(ci, 11))) : [ch.lang];
+        const bossLangs = mixed ? shuffle(CAMPAIGN_LANGS.slice(), E.rng(levelSeed(ci, 11))) : [ch.lang];
         G.rate = PRESSURE[S.pressure].vs;
         G.cfg = [player, sideCfg(ch.boss, 'original', bossLangs, { ai: { cps: cps * sk * (1 + ci * .02), err: err / sk, rhythm } })];
         const intro = () => dialogue(ch.boss, ch.bossLine, () => (n === 10 && !P.seenPerk?.[ch.id] ? lesson(ch, beginRound) : beginRound()));
@@ -72,7 +72,7 @@
       const auto = S.autoIndent === 'on';
       if (!G.assign) G.tiers = G.kind === 'level' ? [1, 2, 3, 4, 5] : [[0, 1, 2], [1, 2, 3, 4], [2, 3, 4, 5]][Math.min(G.round, 3) - 1];
       const sides = G.cfg.map((c, i) => E.makeSide({ char: c.char, langs: c.langs, packs: PACKS, ai: c.ai ? Object.assign({}, c.ai) : null,
-        special: CHARS[c.char].special, autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, hardcore: S.mistakes === 'hardcore', effects: G.effects, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
+        special: CHARS[c.char].special, autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, hardcore: S.mistakes === 'hardcore', effects: G.effects, phase: c.ai ? CHARS[c.char].phase : null, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
       const mode = G.assign ? 'assignment' : G.kind === 'level' ? 'boss' : 'versus';
       G.m = E.makeMatch({ mode, sides, rate: G.rate, assign: G.assign, timeMs: S.timer === 'off' ? null : S.timer * 1000 });
       G.pose = G.cfg.map((c, i) => { // the special's full-body pose, in the side's colour alt when the art port can tint
@@ -285,6 +285,8 @@
             break;
           case 'combo': FX.cutin(panes[i], ev.n, CHAIN[Math.min(ev.n, CHAIN.length - 1)], accent(i), G.cfg[i] ? art.url(G.cfg[i].char, 'head') : '');
             if (audio.fx.combo) audio.fx.combo(ev.n); break;
+          case 'phase': FX.cutin(seen(panes[i]) ? panes[i] : panes[0], 'ASM', `${CHARS[G.cfg[i].char].name} DROPS TO THE METAL`, accent(i), art.url(G.cfg[i].char, 'head'), 'PHASE');
+            audio.fx.go(); dirty.add(i); break;
           case 'overdrive': if (human) { const b = meters[0].getBoundingClientRect(); FX.float(b.left + b.width / 2, b.bottom - 40, 'SUPER READY', 'clean'); audio.fx.go(); } break;
           case 'special': superMove(i, ev); break;
           case 'hit': if (ev.why === 'special') break; // superMove lands it

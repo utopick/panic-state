@@ -14,14 +14,19 @@
     odMax: 100, odKey: .6, odClean: 8, odLink: 4, odLinkCap: 16, odHit: 3,
     superHit: 25, superClear: 15, superDelay: [600, 1800], // AI waits this long (ms) after its bar fills
   };
+  /* ease: how fast a typist gets through this language compared with plain code (default 1). It only scales AI typing
+     speed in aiStep(), because a human types English faster than symbol-heavy code; human keys are never touched. */
   const LANG = {
-    python:     { label: 'Python',     clear: 12, cleanBonus: 4, indentErr: 1 },
-    javascript: { label: 'JavaScript', clear: 10, jitterHit: 4 },
-    java:       { label: 'Java',       clear: 16, flood: 9 },
-    go:         { label: 'Go',         clear: 11, every3: 7 },
-    c:          { label: 'C',          clear: 12, flood: 16, wrong: 3 },
-    rust:       { label: 'Rust',       clear: 10, shield: 4 },
+    python:     { label: 'Python',     clear: 12, cleanBonus: 4, indentErr: 1, ease: 1 },
+    javascript: { label: 'JavaScript', clear: 10, jitterHit: 4, ease: .95 },
+    java:       { label: 'Java',       clear: 16, flood: 9, ease: 1 },
+    go:         { label: 'Go',         clear: 11, every3: 7, ease: 1 },
+    c:          { label: 'C',          clear: 12, flood: 16, wrong: 3, ease: .9 },
+    rust:       { label: 'Rust',       clear: 10, shield: 4, ease: .9 },
+    asm:        { label: 'x86-64 asm', clear: 18, flood: 18, odClean: 6, wrong: 4, ease: .7 },
+    prompt:     { label: 'Prompt',     clear: 9, flood: 9, ease: 1.6 },
   };
+  const ease = (lang) => (LANG[lang] && LANG[lang].ease) || 1;
   const EFFECTS = {
     flood:  { name: 'Packet Flood',       rule: 'Adds 12 load to the rival.' },
     jitter: { name: 'Display Jitter',     rule: 'Five seconds of display interference on the rival.' },
@@ -53,13 +58,16 @@
   }
   function cost(f) { return f.lines.reduce((n, l) => n + l.trim().length + 1 + (lead(l) ? 1 : 0), 0); }
 
-  /* A side is one machine. opts: {char, langs:[lang...], packs, perks, ai, autoIndent, tiers, seed, effects, hardcore, special}.
+  /* A side is one machine. opts: {char, langs:[lang...], packs, perks, ai, autoIndent, tiers, seed, effects, hardcore, special, phase}.
      special is the name of the character's special move (roster.js), only echoed in the 'special' event.
+     phase: {at, langs} switches the side to those languages for the rest of the round once its load reaches `at`
+     (HALCYON's assembly phase); it takes effect when the next function starts, even if the load has dropped again by then,
+     and emits a 'phase' event.
      A wrong key always breaks the clean streak; only hardcore sides also take load for it. */
   function makeSide(opts) {
     const s = {
       char: opts.char, special: opts.special || 'SPECIAL', od: 0, langs: opts.langs, lang: opts.langs[0], packs: opts.packs, perks: opts.perks !== false,
-      ai: opts.ai || null, autoIndent: !!opts.autoIndent, hardcore: !!opts.hardcore, tiers: opts.tiers || [0, 1, 2, 3],
+      ai: opts.ai || null, phase: opts.phase || null, phaseDue: false, phased: false, autoIndent: !!opts.autoIndent, hardcore: !!opts.hardcore, tiers: opts.tiers || [0, 1, 2, 3],
       effects: opts.effects || null, // fixed effect cycle (assignments) or null for a seeded mix
       load: RULES.start, crashed: false, fn: null, next: null, li: 0, col: 0, fnErr: 0, fnStart: 0,
       cleanStreak: 0, goCount: 0, shield: false, timed: {}, cooldownUntil: -1, refreshed: {},
@@ -87,6 +95,10 @@
   }
 
   function startFunction(m, s) {
+    if (s.phaseDue && !s.phased) { // the queued function was picked in the old language: pick again
+      s.phased = true; s.langs = s.phase.langs; s.n = 0; s.next = pickFunction(s);
+      m.events.push({ type: 'phase', side: m.sides.indexOf(s), langs: s.langs });
+    }
     s.fn = s.next; s.next = pickFunction(s);
     s.li = 0; s.col = s.autoIndent ? lead(s.fn.lines[0]) : 0; s.fnErr = 0; s.fnStart = m.t;
     s.lang = s.fn.lang;
@@ -135,7 +147,10 @@
     m.events.push({ type: 'special', side: i, name: s.special, amount, clear: RULES.superClear });
     return true;
   }
-  function addLoad(s, v) { s.load = clamp(s.load + v); if (s.load > s.stats.peak) s.stats.peak = s.load; }
+  function addLoad(s, v) {
+    s.load = clamp(s.load + v); if (s.load > s.stats.peak) s.stats.peak = s.load;
+    if (s.phase && s.load >= s.phase.at) s.phaseDue = true; // remembered even if a completion cools it again before the next pick
+  }
 
   function applyTimed(m, from, to, kind) {
     const t = m.t, other = kind === 'jitter' ? 'jobs' : 'jitter';
@@ -166,7 +181,7 @@
     s.stats.times.push({ id: fn.id, lang: fn.lang, ms: m.t - s.fnStart, errors: s.fnErr });
     s.stats.sent[fn.effect] = (s.stats.sent[fn.effect] || 0) + 1;
     m.events.push({ type: 'complete', side: i, effect: fn.effect, clean, clear, fn, chain: clean ? s.cleanStreak : 0 });
-    if (clean) gain(m, s, RULES.odClean + (s.cleanStreak >= 2 ? Math.min(RULES.odLink * s.cleanStreak, RULES.odLinkCap) : 0));
+    if (clean) gain(m, s, RULES.odClean + (perk(s, 'odClean') || 0) + (s.cleanStreak >= 2 ? Math.min(RULES.odLink * s.cleanStreak, RULES.odLinkCap) : 0));
     const opp = opponent(m, s);
     if (clean && s.cleanStreak >= 2) { // the chain bonus hits the rival, or cools you when there is none
       const bonus = RULES.chain * Math.min(s.cleanStreak - 1, RULES.chainMax);
@@ -229,7 +244,7 @@
     let guard = 0;
     while (ai.acc >= ai.wait && guard++ < 20 && !s.crashed && m.state === 'play') {
       ai.acc -= ai.wait;
-      const speed = ai.rhythm === 'bursts' ? ai.cps * 1.55 : ai.cps;
+      const speed = (ai.rhythm === 'bursts' ? ai.cps * 1.55 : ai.cps) * ease(s.lang);
       const jitter = ai.rhythm === 'uneven' ? 0.55 + s.r() * 0.9 : 0.85 + s.r() * 0.3;
       ai.wait = (1000 / speed) * jitter;
       const want = expected(s);

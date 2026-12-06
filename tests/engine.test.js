@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 global.window = global;
-for (const l of ['python', 'javascript', 'java', 'go', 'c', 'rust']) require(`../js/core/packs/${l}.js`);
+for (const l of ['python', 'javascript', 'java', 'go', 'c', 'rust', 'asm', 'prompt']) require(`../js/core/packs/${l}.js`);
 const E = require('../js/core/engine.js');
 
 const tiny = (lang, indent = 4) => ({
@@ -11,7 +11,7 @@ const tiny = (lang, indent = 4) => ({
     lines: ['def f():', ' '.repeat(indent) + 'x'],
   })),
 });
-const packs = () => ({ python: tiny('python'), javascript: tiny('javascript', 2), c: tiny('c'), java: tiny('java'), go: tiny('go'), rust: tiny('rust') });
+const packs = () => ({ python: tiny('python'), javascript: tiny('javascript', 2), c: tiny('c'), java: tiny('java'), go: tiny('go'), rust: tiny('rust'), asm: tiny('asm'), prompt: tiny('prompt', 2) });
 function match(langA, langB, effectsA, o = {}) {
   const p = packs();
   const a = E.makeSide({ char: 'mina', langs: [langA], packs: p, effects: effectsA, seed: 1, ...o });
@@ -190,4 +190,52 @@ test('an AI fires its special a short while after the bar fills', () => {
   E.tick(m, E.RULES.superDelay[1]);
   const ev = m.events.find((e) => e.type === 'special');
   assert.ok(ev && ev.side === 1 && ev.name === 'BLUE SCREEN OF DOOM'); assert.strictEqual(b.od, 0); assert.strictEqual(a.load, 45);
+});
+
+test('asm: clears 18, floods for 18, a clean function adds 6 more Overdrive, a hardcore wrong key costs 4', () => {
+  const R = E.RULES, m = match('asm', 'c', ['flood'], { hardcore: true }); const [a, b] = m.sides;
+  a.load = 50; typeFn(m, 0);
+  assert.strictEqual(a.load, 32); assert.strictEqual(b.load, 38);
+  assert.ok(Math.abs(a.od - (11 * R.odKey + R.odClean + 6)) < 1e-9, String(a.od));
+  E.key(m, 0, 'z'); assert.strictEqual(a.load, 36);
+  const off = match('asm', 'c', ['flood'], { perks: false }); off.sides[0].load = 50; typeFn(off, 0);
+  assert.strictEqual(off.sides[0].load, 38, 'without perks asm is plain');
+});
+
+test('prompt: clears 9 and floods for 9, with no bonus', () => {
+  const m = match('prompt', 'c', ['flood']); const [a, b] = m.sides;
+  a.load = 50; typeFn(m, 0);
+  assert.strictEqual(a.load, 41); assert.strictEqual(b.load, 29);
+});
+
+test('ease scales AI typing speed per language, and never a human', () => {
+  assert.deepStrictEqual(['prompt', 'asm', 'c', 'java', 'python', 'javascript', 'go', 'rust'].map((l) => E.LANG[l].ease), [1.6, .7, .9, 1, 1, .95, 1, .9]);
+  const keysIn = (lang) => {
+    const p = packs();
+    const s = E.makeSide({ char: 'mina', langs: [lang], packs: p, seed: 4, ai: { cps: 3, err: 0, rhythm: 'steady' } });
+    const m = E.makeMatch({ mode: 'assignment', sides: [s], rate: 0, assign: { quota: 999, timeMs: null } });
+    E.tick(m, E.RULES.countdownMs); for (let i = 0; i < 400; i++) E.tick(m, 50);
+    return s.stats.keys;
+  };
+  const py = keysIn('python'), pr = keysIn('prompt'), asm = keysIn('asm');
+  assert.ok(pr / py > 1.45 && pr / py < 1.75, `prompt ${pr} vs python ${py}`);
+  assert.ok(asm / py > .62 && asm / py < .78, `asm ${asm} vs python ${py}`);
+  const h = match('prompt', 'c', ['flood']); typeFn(h, 0); assert.strictEqual(h.sides[0].stats.functions, 1, 'a human finishes at their own pace');
+});
+
+test('phase: past its threshold a side switches language at the next function and says so once', () => {
+  const p = packs();
+  const a = E.makeSide({ char: 'mina', langs: ['c'], packs: p, seed: 1 });
+  const b = E.makeSide({ char: 'halcyon', langs: ['rust', 'python'], packs: p, seed: 2, phase: { at: 70, langs: ['asm'] } });
+  const m = E.makeMatch({ mode: 'boss', sides: [a, b], rate: 0 });
+  E.tick(m, E.RULES.countdownMs);
+  assert.strictEqual(b.fn.lang, 'rust');
+  b.load = 69; E.tick(m, 1); typeFn(m, 1); assert.notStrictEqual(b.fn.lang, 'asm', 'not yet at 69');
+  b.load = 75; E.tick(m, 1); typeFn(m, 1);
+  assert.strictEqual(b.fn.lang, 'asm'); assert.strictEqual(b.next.lang, 'asm'); assert.strictEqual(b.lang, 'asm');
+  b.load = 75; typeFn(m, 1); b.load = 10; typeFn(m, 1);
+  assert.strictEqual(b.fn.lang, 'asm', 'stays in asm for the rest of the round');
+  assert.deepStrictEqual(m.events.filter((e) => e.type === 'phase').map((e) => [e.side, e.langs]), [[1, ['asm']]]);
+  const R = require('../js/core/roster.js');
+  assert.deepStrictEqual(R.CHARS.halcyon.phase, { at: 70, langs: ['asm'] });
 });

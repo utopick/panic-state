@@ -31,6 +31,12 @@ That plays every language against every other one, 400 matches per pairing, with
 
 Overrides only live for the run and never touch the files.
 
+## Typing ease
+
+Every language in the engine's `LANG` table has an `ease`, a number that multiplies how fast a computer typist gets through that language (1 when it is missing). It models the fact that a person types plain English much faster than code full of symbols, so Prompt has 1.6, Python, Java and Go have 1, JavaScript 0.95, C and Rust 0.9, and x86-64 assembly 0.7. It only changes the computer's speed (`aiStep` in `js/core/engine.js`), never a human's keys, and the simulator honours it because every side here is a computer. That means `--skill 3` really types Prompt at 4.8 keys a second and assembly at 2.1. To see a language with its ease switched off, set it back to 1, for example `--set lang.prompt.ease=1`, and to try another value use the same form, such as `--set lang.asm.ease=.8`.
+
+HALCYON's assembly phase (past 70% load it switches to asm for the rest of the round) is only applied by the game, so the simulator plays HALCYON as a plain Rust typist.
+
 ## Reading the output
 
 The first table is the win-rate matrix. Each cell is how often the row's language beat the column's language, in percent, over all the matches of that pairing. A drawn match (rare, it needs drawn rounds over and over) counts as a win for nobody, so a row and its mirror cell can add up to a little under 100.

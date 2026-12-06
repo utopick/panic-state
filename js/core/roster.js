@@ -11,10 +11,12 @@
     iris:  { name: 'Iris', os: 'macOS', facing: 'right', lang: 'javascript', crash: 'SYSTEM RESTART', special: 'COMMAND+Q', accent: '#FA6BA9', rhythm: 'bursts' },
     morgan:{ name: 'Morgan', os: 'Solaris', facing: 'right', lang: 'java', crash: 'SYSTEM PANIC', special: 'CORE DUMP', accent: '#E7BD52', skin: [8, 28, .12, .5, .12, .6] },
     noor:  { name: 'Noor', os: 'OpenBSD', facing: 'right', lang: 'go', crash: 'KERNEL PANIC', special: 'PUFFY BARRAGE', accent: '#AF8AFF', rhythm: 'uneven' },
-    halcyon:{ name: 'HALCYON', os: 'Research OS', facing: 'right', lang: 'rust', crash: 'WATCHDOG HALT', special: 'ROOT ACCESS', accent: '#C5EA6B' },
+    // phase: as an AI rival or boss, past 70% load HALCYON drops to assembly for the rest of the round (engine makeSide)
+    halcyon:{ name: 'HALCYON', os: 'Research OS', facing: 'right', lang: 'rust', crash: 'WATCHDOG HALT', special: 'ROOT ACCESS', accent: '#C5EA6B', phase: { at: 70, langs: ['asm'] } },
     alma:  { name: 'Alma', os: 'Haiku', facing: 'right', lang: 'c', crash: 'KERNEL DEBUGGER', special: 'FATAL HAIKU', accent: '#FF706A', skin: [12, 45, .12, .75, .18, .88] },
     dev:   { name: 'Dev', os: 'FreeBSD', facing: 'right', lang: 'go', crash: 'KERNEL TRAP', special: 'FORK BOMB', accent: '#59C9F0' },
     mei:   { name: 'Mei', os: 'BeOS', facing: 'right', lang: 'javascript', crash: 'KERNEL DEBUG LAND', special: 'BEBOX BLITZ', accent: '#8FE0A2' },
+    nico:  { name: 'Nico', os: 'GameOS', facing: 'right', lang: 'prompt', crash: 'BLUE SCREEN OF VIBES', special: 'VIBE CHECK', accent: '#C6DA58', rhythm: 'bursts' }, // placeholder, the owner will name it (os and crash)
     shopkeeper: { name: 'Shopkeeper', os: 'DOS', facing: 'right', lang: 'c', crash: 'SYSTEM HALTED', special: 'FORMAT C:', accent: '#D0A9ED' },
   };
   const ROSTER = Object.keys(CHARS);
@@ -30,8 +32,10 @@
     { name: 'Shadow', shift: 0, sat: .3, light: -.25 },
     { name: 'Neon', shift: 60, sat: 1.5, light: .2 },
   ];
-  const LANGS = ['python', 'javascript', 'java', 'go', 'c', 'rust'];
-  const LNAME = { python: 'Python', javascript: 'JavaScript', java: 'Java', go: 'Go', c: 'C', rust: 'Rust' };
+  // every language a versus side can pick; CAMPAIGN_LANGS are the six the chapters teach (the Rogue AI chapter mixes those)
+  const LANGS = ['python', 'javascript', 'java', 'go', 'c', 'rust', 'asm', 'prompt'];
+  const CAMPAIGN_LANGS = LANGS.slice(0, 6);
+  const LNAME = { python: 'Python', javascript: 'JavaScript', java: 'Java', go: 'Go', c: 'C', rust: 'Rust', asm: 'x86-64 asm', prompt: 'Prompt' };
   // look id (art) for a character with an outfit
   const look = (id, outfit) => (id === 'mina' && outfit === 'academy' ? 'mina-academy' : id);
 
@@ -56,7 +60,7 @@
       bossLine: 'You made it this far. I will not hold back, and neither should you.' },
     { id: 'rogue', name: 'Rogue AI', lang: 'mixed', boss: 'halcyon', work: 'Rebuild checkpoints using languages from prior chapters.',
       intro: 'HALCYON has taken the mainframe. Rebuild its checkpoints in every language you have learned, one function at a time.',
-      bossLine: 'PHASE CHANGE IMMINENT. I SWITCH LANGUAGES BETWEEN FUNCTIONS. YOU WILL NOT ADAPT IN TIME.' },
+      bossLine: 'PHASE CHANGE IMMINENT. I SWITCH LANGUAGES BETWEEN FUNCTIONS. PUSH MY LOAD PAST SEVENTY AND I DROP TO THE METAL. YOU WILL NOT ADAPT IN TIME.' },
   ];
   const BOSS_AI = { vale: [2.4, .03, 'steady'], iris: [2.8, .04, 'bursts'], morgan: [2.9, .015, 'steady'], noor: [3.2, .05, 'uneven'],
     rafa: [3.3, .04, 'uneven'], mina: [3.6, .03, 'steady'], halcyon: [3.9, .02, 'steady'] };
@@ -79,11 +83,13 @@
     go: 'Go clears 7 extra load on every third clean function in a row, but completions clear 11.',
     c: 'C floods hit for 16 load, and in Hardcore every wrong key costs 3.',
     rust: 'Rust: after a clean function, the next hostile load you take is 4 smaller. Completions clear 10.',
+    asm: 'Assembly is powerful but hard. Each completion clears 18 load and its floods hit for 18, and a clean function adds 6 extra to your Overdrive bar, but in Hardcore every wrong key costs 4.',
+    prompt: 'Prompts are the weakest language on paper, since each completion clears only 9 load and their floods hit for 9 with no bonus at all. Their strength is that they are plain English, which is much faster to type than code.',
     mixed: 'Every language keeps its own perk. Watch the label of the next function to know which one is coming.',
   };
   const PRESSURE = { relaxed: { vs: .6, as: .7, label: 'Relaxed' }, standard: { vs: 1, as: 1, label: 'Standard' }, design: { vs: 3, as: 2, label: 'Design draft' } };
   const SKILL = { easy: { m: .75, label: 'Easy' }, normal: { m: 1, label: 'Normal' }, hard: { m: 1.25, label: 'Hard' } };
 
-  const api = { CHARS, ROSTER, ALTS, LANGS, LNAME, look, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL };
+  const api = { CHARS, ROSTER, ALTS, LANGS, CAMPAIGN_LANGS, LNAME, look, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL };
   if (typeof module === 'object' && module.exports) module.exports = api; else (root.PS = root.PS || {}).roster = api;
 })(typeof window !== 'undefined' ? window : globalThis);

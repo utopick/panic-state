@@ -92,13 +92,14 @@
     setTimeout(() => d.remove(), fx.reduced() ? 700 : 900);
   };
   /* The chain cut-in: a slanted band across a pane with the chain count, the way a fighting game shouts a combo.
-     Big chains slide in the character's face too. */
-  fx.cutin = function (pane, n, label, accent, head) {
+     Big chains slide in the character's face too. A text n with another word (HALCYON's 'ASM' 'PHASE') is always big. */
+  fx.cutin = function (pane, n, label, accent, head, word = 'CHAIN') {
     if (!pane) return;
     pane.querySelectorAll('.cutin').forEach((c) => c.remove());
-    const d = document.createElement('div'); d.className = 'cutin' + (n >= 4 ? ' big' : '');
+    const big = typeof n !== 'number' || n >= 4;
+    const d = document.createElement('div'); d.className = 'cutin' + (big ? ' big' : '');
     d.style.setProperty('--ac', accent);
-    d.innerHTML = `<div class="band">${n >= 4 && head ? `<img class="face" src="${head}" alt="">` : ''}<b>${n}</b><span>CHAIN</span><em>${label}</em></div>`;
+    d.innerHTML = `<div class="band">${big && head ? `<img class="face" src="${head}" alt="">` : ''}<b>${n}</b><span>${word}</span><em>${label}</em></div>`;
     pane.append(d); setTimeout(() => d.remove(), 1100);
   };
 

@@ -25,6 +25,9 @@ test('planned slots: scenes, map, and expressions that fall back to the pose', (
   assert.strictEqual(art.map('ground'), 'assets/map/ground.webp');
   assert.strictEqual(art.expression('mina-academy', 'smile'), 'assets/characters/mina/outfits/academy/pose.webp');
   assert.strictEqual(art.expression('rafa', 'angry'), 'assets/characters/rafa/pose.webp');
+  for (const n of ['neutral', 'cheer', 'panic', 'smug', 'victory', 'defeated']) {
+    const f = art.expression('nico', n); assert.strictEqual(f, `assets/characters/nico/expressions/${n}.webp`); assert.ok(fs.existsSync(path.join(root, f)), f);
+  }
 });
 
 test('colour alts: recolor() turns clothes and leaves skin, greys and transparent pixels alone', () => {

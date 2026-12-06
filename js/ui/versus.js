@@ -9,7 +9,7 @@
   PS.ui.versus = function (app) {
     const { $, $$, esc, toast, coarse } = app.dom, { CHARS, ROSTER, ALTS, LANGS, LNAME, SKILL, look } = app.R;
     const { S, P } = app, audio = app.ports.audio, art = app.ports.art;
-    const CELLS = [...ROSTER, 'random'], COLS = 4, TIME = 30;
+    const CELLS = [...ROSTER, 'random'], COLS = 5, TIME = 30; // css/select.css .sel-grid has the same 5 columns
     const root = $('#s-versus'), grid = $('#roster'), timeEl = $('#sel-time'), sides = $$('.sel-side', root);
     // per side: cursor cell, colour alt, language and outfit being shown, and whether it is locked
     let ph = 0, cur = [0, 0], alt = [0, 0], lang = ['python', 'c'], outfit = ['original', 'original'], locked = [false, false];
@@ -30,6 +30,7 @@
         if (id === 'random') { b.classList.add('rnd'); b.innerHTML = '<b>?</b><span>RANDOM</span>'; b.title = 'Random character'; }
         else if (isLocked(id)) { b.classList.add('locked'); b.innerHTML = `<img src="${art.url(id, 'head')}" alt=""><span>???</span>`; b.title = 'Finish the campaign to unlock'; }
         else { b.innerHTML = `<img src="${art.url(id, 'head')}" alt=""><span>${esc(CHARS[id].name.replace('Dr. ', ''))}</span>`; b.title = CHARS[id].name; }
+        if (id === 'random') b.style.gridColumn = 'span ' + (COLS - (i % COLS)); // RANDOM fills the rest of the last row
         b.style.setProperty('--a', id === 'random' || isLocked(id) ? 'var(--muted)' : CHARS[id].accent);
         b.onclick = () => tap(i);
         grid.append(b);
@@ -95,9 +96,11 @@
 
     function move(d) {
       if (ph > 1 || roaming) return;
-      const n = CELLS.length, i = cur[ph];
+      // up and down stay in their column; RANDOM, which spans the end of the last row, sits under every column it covers
+      const n = CELLS.length, i = cur[ph], last = n - 1 - ((n - 1) % COLS); // last: first cell of the last row
       cur[ph] = d === 'ArrowLeft' ? (i + n - 1) % n : d === 'ArrowRight' ? (i + 1) % n
-        : d === 'ArrowUp' ? (i - COLS + n) % n : (i + COLS) % n;
+        : d === 'ArrowUp' ? (i >= COLS ? i - COLS : Math.min(last + i, n - 1))
+        : i + COLS < n ? i + COLS : i < last ? n - 1 : i === n - 1 ? n - 1 - last : i % COLS;
       hover(); play('ui');
     }
     // the cursor landed on a new character: show its own language and the original outfit

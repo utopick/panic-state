@@ -64,7 +64,7 @@ Rows 3 to 7 are not read by the game, so they can stay empty. With reduced motio
 2. Make the folder `assets/characters/<id>/` with all five files: `pose.webp`, `sprites.webp`, `head.webp`, `crash.webp` and `room.webp`.
 3. Run `tools/build-sw.sh`, then `node --test tests/`. The art test checks that every slot of every character in the roster exists on disk.
 
-The versus select shows the characters as a grid of portraits four wide, cut from each `head.webp`, with a RANDOM square at the end. Eleven characters and RANDOM fill three rows, so a twelfth character starts a fourth row, which still fits on a computer but needs a look at phone size (the `.sel-grid` and `.cell` rules in `css/select.css`).
+The versus select shows the characters as a grid of portraits five wide, cut from each `head.webp`, with a RANDOM square at the end that stretches over the rest of the last row. Twelve characters and RANDOM fill three rows, and up to fourteen still do. A fifteenth character starts a fourth row, which still fits on a computer but needs a look at phone size (the `.sel-grid` and `.cell` rules in `css/select.css`, and `COLS` in `js/ui/versus.js`).
 
 ## Colour alts and outlines
 

@@ -15,6 +15,8 @@
    * @property {function(): void} saveProgress
    * @property {function(Object): void} appendLog  Adds one finished round to the match log (the last 60 are kept).
    * @property {function(): string} logText  The match log as JSON text, for "Copy match log".
+   * @property {function(): Object} loadDebug  The debug menu's saved state {on, preset} (js/ui/debug.js checks the preset).
+   * @property {function(Object): void} saveDebug
    */
 
   /**
@@ -58,7 +60,7 @@
    * @property {function(number, number, string, string): void} float  float(x, y, text, kind): kind is 'dmg',
    *   'combo', 'clean' or 'cool'.
    * @property {function(Element, number, number=): void} shake  shake(el, pixels, ms)
-   * @property {function(Element, number, string, string, string): void} cutin  cutin(pane, n, label, color, headUrl):
+   * @property {function(Element, (number|string), string, string, string, string=): void} cutin  cutin(pane, n, label, color, headUrl, word = 'CHAIN'):
    *   the chain banner.
    */
 
@@ -71,7 +73,7 @@
     /** @type {FxPort} */ fx: null,
     // Called once by js/app.js; refuses an adapter that lacks a method its port promises.
     fill(adapters) {
-      const need = { storage: ['saveSettings', 'saveProgress', 'appendLog', 'logText'], audio: ['init', 'vol', 'music'],
+      const need = { storage: ['saveSettings', 'saveProgress', 'appendLog', 'logText', 'loadDebug', 'saveDebug'], audio: ['init', 'vol', 'music'],
         art: ['url', 'screen', 'scene', 'map', 'expression', 'tinted', 'accent'], fx: ['init', 'spark', 'volley', 'ring', 'float', 'shake', 'cutin'] };
       for (const [port, methods] of Object.entries(need)) {
         const a = adapters[port];

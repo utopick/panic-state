@@ -9,8 +9,8 @@
   const ROOT = 'assets/characters/';
   // Outfit looks (from roster.look()) and the slots their folder holds; any other slot uses the base character's file.
   const OUTFITS = { 'mina-academy': { char: 'mina', outfit: 'academy', slots: ['pose', 'sprites', 'head', 'room'] } };
-  // Story expressions each look has in assets/characters/<id>/expressions/ (none yet); any other name uses pose.webp.
-  const EXPRESSIONS = {};
+  // Story expressions each look has in assets/characters/<id>/expressions/; any other name uses pose.webp.
+  const EXPRESSIONS = { nico: ['neutral', 'cheer', 'panic', 'smug', 'victory', 'defeated'] };
   const SCREENS = { arcade: 'arcade.webp', versus: 'versus.webp', academy: 'academy.webp', 'panic-state': 'panic-state.webp', logo: 'logo.png' };
 
   /* ---------- colour alts (docs/ART.md, "Colour alts and outlines") ---------- */

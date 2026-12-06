@@ -13,7 +13,7 @@
 .sel-time.low { color: var(--red); animation: sel-pulse .5s steps(2) infinite; }
 
 /* stage: you | grid | rival */
-.sel-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr minmax(380px, 34vw) 1fr; gap: 2vw; align-items: stretch; }
+.sel-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr minmax(420px, 38vw) 1fr; gap: 2vw; align-items: stretch; }
 .sel-side { --side: var(--teal); position: relative; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; }
 .sel-side[data-p="1"] { --side: var(--amber); }
 .sel-side::before { content: ""; position: absolute; inset: 6% 0 0; pointer-events: none;
@@ -49,12 +49,13 @@
 .sw.on { opacity: 1; box-shadow: 0 0 0 2px #fff, 0 0 12px var(--s); }
 
 /* portrait grid */
-.sel-grid { align-self: center; margin-top: 70px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; padding: 0 12px; }
+.sel-grid { align-self: center; margin-top: 70px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 8px; padding: 0 12px; }
 .cell { --a: var(--teal); position: relative; aspect-ratio: 1; border: 0; padding: 0; cursor: pointer; overflow: hidden; transform: skewX(-8deg);
   background: linear-gradient(160deg, color-mix(in srgb, var(--a) 30%, #0b1519), #071014 70%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
 .cell img { position: absolute; inset: -6% -14% 0; width: 128%; height: 106%; object-fit: cover; object-position: 50% 15%; transform: skewX(8deg); pointer-events: none; }
 .cell span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px 3px 10px; font: 800 .78rem var(--mono); text-transform: uppercase; color: var(--ink); text-align: left;
   background: linear-gradient(90deg, rgba(4, 9, 12, .95), rgba(4, 9, 12, .4)); border-top: 2px solid var(--a); }
+.cell.rnd { aspect-ratio: auto; } /* spans the rest of the last row (versus.js), so the row sets its height */
 .cell.locked img { filter: brightness(0) drop-shadow(0 0 1px #46595a); opacity: .9; }
 .cell.rnd b { position: absolute; inset: 0 0 18px; display: grid; place-items: center; font: italic 900 3rem var(--mono); color: var(--muted); transform: skewX(8deg); }
 .cell::before, .cell::after { position: absolute; top: 3px; z-index: 2; padding: 0 6px; font: italic 900 .72rem/1.35 var(--mono); color: #071014; display: none; }
