@@ -62,35 +62,35 @@
       intro: 'HALCYON has taken the mainframe. Rebuild its checkpoints in every language you have learned, one function at a time.',
       bossLine: 'PHASE CHANGE IMMINENT. I SWITCH LANGUAGES BETWEEN FUNCTIONS. PUSH MY LOAD PAST SEVENTY AND I DROP TO THE METAL. YOU WILL NOT ADAPT IN TIME.' },
   ];
-  const BOSS_AI = { vale: [2.4, .03, 'steady'], iris: [2.8, .04, 'bursts'], morgan: [2.9, .015, 'steady'], noor: [3.2, .05, 'uneven'],
-    rafa: [3.3, .04, 'uneven'], mina: [3.6, .03, 'steady'], halcyon: [3.9, .02, 'steady'] };
+  const BOSS_AI = { vale: [2.1, .05, 'steady'], iris: [3.0, .05, 'bursts'], morgan: [2.2, .03, 'steady'], noor: [2.6, .06, 'uneven'],
+    rafa: [2.75, .05, 'uneven'], mina: [2.85, .04, 'steady'], halcyon: [3.2, .03, 'steady'] };
   // levels 1-9 of every chapter; time is computed from the functions so it scales with length
   const LEVELS = [null,
     { quota: 3, tiers: [0], rate: 0, cps: 0, practice: true },
-    { quota: 3, tiers: [0, 1], rate: .4, cps: 1.6 },
-    { quota: 3, tiers: [0, 1], rate: .5, cps: 1.8 },
-    { quota: 4, tiers: [1, 2], rate: .55, cps: 2.0 },
-    { quota: 4, tiers: [1, 2, 3], rate: .6, cps: 2.1 },
-    { quota: 5, tiers: [2, 3], rate: .65, cps: 2.2 },
-    { quota: 5, tiers: [2, 3, 4], rate: .7, cps: 2.35 },
-    { quota: 6, tiers: [3, 4, 5], rate: .75, cps: 2.5 },
-    { quota: 6, tiers: [3, 4, 5], rate: .8, cps: 2.6, lesson: true },
+    { quota: 3, tiers: [0, 1], rate: .8, cps: .85 },
+    { quota: 3, tiers: [0, 1], rate: 1, cps: .9 },
+    { quota: 4, tiers: [0, 1, 2], rate: 1.1, cps: .9 },
+    { quota: 4, tiers: [1, 2], rate: 1.2, cps: .95 },
+    { quota: 5, tiers: [1, 2], rate: 1.3, cps: .95 },
+    { quota: 5, tiers: [1, 2, 3], rate: 1.4, cps: 1.0 },
+    { quota: 6, tiers: [2, 3], rate: 1.5, cps: 1.0 },
+    { quota: 6, tiers: [2, 3], rate: 1.6, cps: 1.05, lesson: true },
   ];
-  // versus function tiers (indexes into each effect's functions, short to long) for rounds 1, 2 and 3 and later
-  const VS_TIERS = [[0, 1], [0, 1, 2], [1, 2, 3]];
+  // duel function tiers (indexes into each effect's functions, short to long) for rounds 1, 2 and 3 and later, in versus and boss duels
+  const VS_TIERS = [[0, 1], [0, 1], [0, 1, 2]];
   const PERK_TEXT = {
-    python: 'Python clears 9 load, and 4 extra on a clean function, and in Hardcore a wrong key inside the indentation adds 1 extra load.',
-    javascript: 'JavaScript: a full Display Jitter also deals 6 load at once, but each completion clears only 10.',
-    java: 'Java clears 17 load per completion, but its Packet Flood only adds 11.',
-    go: 'Go clears 7 extra load on every third clean function in a row, but completions clear 10.',
-    c: 'C floods hit for 16 load, and in Hardcore every wrong key costs 3.',
-    rust: 'Rust: after a clean function, the next hostile load you take is 5 smaller. Completions clear 11.',
+    python: 'Python clears 10 load, and 4 extra on a clean function, and in Hardcore a wrong key inside the indentation adds 1 extra load.',
+    javascript: 'JavaScript: a full Display Jitter also deals 5 load at once, but each completion clears only 10.',
+    java: 'Java clears 16 load per completion, but its Packet Flood only adds 11.',
+    go: 'Go clears 7 extra load on every third clean function in a row, but completions clear 11.',
+    c: 'C floods hit for 14 load and completions clear 11, but in Hardcore every wrong key costs 2.5.',
+    rust: 'Rust: after a clean function, the next hostile load you take is 5 smaller. Completions clear 12.',
     asm: 'Assembly is powerful but hard. Each completion clears 19 load and its floods hit for 18, and a clean function adds 10 extra to your Overdrive bar, but in Hardcore every wrong key costs 4.',
-    prompt: 'Prompts are the weakest language on paper, since each completion clears only 10 load and their floods hit for 9 with no bonus at all. Their strength is that they are plain English, which is much faster to type than code, and in Hardcore a typo costs only 1 load.',
+    prompt: 'Prompts are the weakest language on paper, since each completion clears only 9 load and their floods hit for 11 with no bonus at all. Their strength is that they are plain English, which is much faster to type than code, and in Hardcore a typo costs only 0.75 load.',
     mixed: 'Every language keeps its own perk. Watch the label of the next function to know which one is coming.',
   };
   const PRESSURE = { relaxed: { vs: .6, as: .7, label: 'Relaxed' }, standard: { vs: 1, as: 1, label: 'Standard' }, design: { vs: 3, as: 2, label: 'Design draft' } };
-  const SKILL = { easy: { m: .75, label: 'Easy' }, normal: { m: 1, label: 'Normal' }, hard: { m: 1.25, label: 'Hard' } };
+  const SKILL = { easy: { m: .7, label: 'Easy' }, normal: { m: 1, label: 'Normal' }, hard: { m: 1.4, label: 'Hard' } };
 
   const api = { CHARS, ROSTER, ALTS, LANGS, CAMPAIGN_LANGS, LNAME, look, CHAPTERS, BOSS_AI, LEVELS, VS_TIERS, PERK_TEXT, PRESSURE, SKILL };
   if (typeof module === 'object' && module.exports) module.exports = api; else (root.PS = root.PS || {}).roster = api;

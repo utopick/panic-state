@@ -5,26 +5,31 @@
 
   // Values from the design draft (page 3 and 5). PRESSURE scales the passive rate only.
   const RULES = {
-    start: 20, max: 100, wrong: 2, clear: 12,
+    start: 10, max: 100, wrong: 2, clear: 12,
     flood: 12, jitterMs: 5000, jobsMs: 4000, jobsPerSec: 3, gcExtra: 10,
     cooldownMs: 6000, blocked: 4, countdownMs: 3000,
     chain: 3, chainMax: 5, // clean functions in a row: the 2nd adds 3 more, up to 15 at the 6th
-    roundMs: 99000, drawWithin: .5, // round timer (versus and boss): lower load wins, closer than this is a draw
+    roundMs: 300000, drawWithin: .5, // round timer (versus and boss): lower load wins, closer than this is a draw
+    // Pressure: the passive rate only builds while a side is idle (no correct key for idleMs), and in a duel it grows
+    // with the level, which goes up by one every levelMs: rate × (1 + (level - 1) × levelUp)
+    idleMs: 1200, levelMs: 20000, levelUp: 1,
+    // Computer typists pause like people: readMs + readPerChar per character at the start of each function, errPauseMs after a typo
+    readMs: 1200, readPerChar: 40, errPauseMs: 400,
     // Overdrive bar 0-100: what fills it, and the special it fires when full (Ctrl+Enter)
     odMax: 100, odKey: .5, odClean: 8, odLink: 4, odLinkCap: 16, odHit: 3,
-    superHit: 30, superClear: 15, superDelay: [600, 1800], // AI waits this long (ms) after its bar fills
+    superHit: 25, superClear: 15, superDelay: [600, 1800], // AI waits this long (ms) after its bar fills
   };
   /* ease: how fast a typist gets through this language compared with plain code (default 1). It only scales AI typing
      speed in aiStep(), because a human types English faster than symbol-heavy code; human keys are never touched. */
   const LANG = {
-    python:     { label: 'Python',     clear: 9, cleanBonus: 4, indentErr: 1, ease: 1 },
-    javascript: { label: 'JavaScript', clear: 10, jitterHit: 6, ease: .95 },
-    java:       { label: 'Java',       clear: 17, flood: 11, ease: 1 },
-    go:         { label: 'Go',         clear: 10, every3: 7, ease: 1 },
-    c:          { label: 'C',          clear: 12, flood: 16, wrong: 3, ease: .9 },
-    rust:       { label: 'Rust',       clear: 11, shield: 5, ease: .9 },
+    python:     { label: 'Python',     clear: 10, cleanBonus: 4, indentErr: 1, ease: 1 },
+    javascript: { label: 'JavaScript', clear: 10, jitterHit: 5, ease: .95 },
+    java:       { label: 'Java',       clear: 16, flood: 11, ease: 1 },
+    go:         { label: 'Go',         clear: 11, every3: 7, ease: 1 },
+    c:          { label: 'C',          clear: 11, flood: 14, wrong: 2.5, ease: .9 },
+    rust:       { label: 'Rust',       clear: 12, shield: 5, ease: .9 },
     asm:        { label: 'x86-64 asm', clear: 19, flood: 18, odClean: 10, wrong: 4, ease: .7 },
-    prompt:     { label: 'Prompt',     clear: 10, flood: 9, wrong: 1, ease: 1.6 },
+    prompt:     { label: 'Prompt',     clear: 9, flood: 11, wrong: .75, ease: 2.2 },
   };
   const ease = (lang) => (LANG[lang] && LANG[lang].ease) || 1;
   const EFFECTS = {
@@ -72,9 +77,9 @@
       load: RULES.start, crashed: false, fn: null, next: null, li: 0, col: 0, fnErr: 0, fnStart: 0,
       cleanStreak: 0, goCount: 0, shield: false, timed: {}, cooldownUntil: -1, refreshed: {},
       r: rng(opts.seed || 1), used: new Set(), n: 0, lastKey: 0,
-      stats: { functions: 0, clean: 0, errors: 0, keys: 0, peak: RULES.start, sent: {}, blocked: 0, times: [] },
+      stats: { functions: 0, clean: 0, errors: 0, keys: 0, peak: RULES.start, sent: {}, blocked: 0, times: [], idleMs: 0 },
     };
-    if (s.ai) Object.assign(s.ai, { acc: 0, wait: 0, phase: 0, phaseT: 0, superAt: null });
+    if (s.ai) Object.assign(s.ai, { acc: 0, wait: 0, phase: 0, phaseT: 0, superAt: null, fn: null });
     s.next = pickFunction(s);
     return s;
   }
@@ -105,11 +110,12 @@
     m.events.push({ type: 'function', side: m.sides.indexOf(s) });
   }
 
-  /* mode: 'versus' | 'boss' | 'assignment'. assignment: {quota, timeMs|null}. rate: passive load per second per side.
+  /* mode: 'versus' | 'boss' | 'assignment'. assignment: {quota, timeMs|null}. rate: passive load per idle second per side
+     at level 1 (m.level only rises in a duel).
      timeMs: the round timer of a versus or boss round (null or absent: no limit); m.left counts it down. */
   function makeMatch(o) {
     const timed = o.mode !== 'assignment' && o.timeMs > 0;
-    const m = { mode: o.mode, sides: o.sides, rate: o.rate, t: 0, state: 'countdown', events: [], result: null,
+    const m = { mode: o.mode, sides: o.sides, rate: o.rate, t: 0, level: 1, state: 'countdown', events: [], result: null,
       timeMs: timed ? o.timeMs : null, left: timed ? o.timeMs : null,
       assign: o.assign ? { quota: o.assign.quota, done: 0, timeMs: o.assign.timeMs, left: o.assign.timeMs, samples: [] } : null };
     return m;
@@ -219,7 +225,8 @@
     } else if (k === 'Tab' || k === '\t') {
       if (s.col < ind) { s.col = Math.min(ind, s.col + (s.fn.indent - (s.col % s.fn.indent))); ok = true; }
     } else if (s.col < line.length && line[s.col] === k) { s.col++; ok = true; }
-    if (ok) { s.stats.keys++; s.lastKey = m.t; m.events.push({ type: 'key', side: i }); gain(m, s, RULES.odKey); return true; }
+    // per key over the language's ease, so a fast-to-type language (Prompt) does not fill the bar sooner per second
+    if (ok) { s.stats.keys++; s.lastKey = m.t; m.events.push({ type: 'key', side: i }); gain(m, s, RULES.odKey / ease(s.lang)); return true; }
     if (repeat) return false;
     let pen = 0;
     if (s.hardcore) { pen = perk(s, 'wrong') || RULES.wrong; if (s.col < ind && perk(s, 'indentErr')) pen += perk(s, 'indentErr'); }
@@ -238,9 +245,10 @@
       ai.phaseT += dt;
       const len = ai.phase ? 900 : 1600;
       if (ai.phaseT >= len) { ai.phaseT = 0; ai.phase = ai.phase ? 0 : 1; }
-      if (ai.phase) return; // pausing
+      if (ai.phase) { if (ai.acc < 0) ai.acc = Math.min(0, ai.acc + dt); return; } // pausing (still reading a new function)
     }
     ai.acc += dt;
+    if (ai.fn !== s.fn && s.fn) { ai.fn = s.fn; ai.acc -= RULES.readMs + RULES.readPerChar * cost(s.fn) / ease(s.lang); } // reads it first
     let guard = 0;
     while (ai.acc >= ai.wait && guard++ < 20 && !s.crashed && m.state === 'play') {
       ai.acc -= ai.wait;
@@ -249,7 +257,7 @@
       ai.wait = (1000 / speed) * jitter;
       const want = expected(s);
       if (want === 'Enter' && s.li + 1 < s.fn.lines.length) ai.wait += 120; // reads the next line
-      if (s.r() < ai.err && want !== 'Tab') key(m, i, wrongKey(s) === want ? '~' : wrongKey(s), false);
+      if (s.r() < ai.err && want !== 'Tab') { key(m, i, wrongKey(s) === want ? '~' : wrongKey(s), false); ai.wait += RULES.errPauseMs; }
       else key(m, i, want, false);
     }
   }
@@ -263,10 +271,17 @@
       return;
     }
     m.t += dt;
+    if (m.mode !== 'assignment') {
+      const lv = 1 + Math.floor(m.t / RULES.levelMs);
+      if (lv > m.level) { m.level = lv; m.events.push({ type: 'level', level: lv }); }
+    }
     m.sides.forEach((s, i) => { if (s.ai && !s.crashed) aiStep(m, i, dt); });
+    const rate = m.rate * (1 + (m.level - 1) * RULES.levelUp);
     for (const s of m.sides) {
       if (s.crashed) continue;
-      addLoad(s, (m.rate * dt) / 1000);
+      const idle = m.t - s.lastKey > RULES.idleMs; // the passive load only builds while the side is not typing
+      if (idle) s.stats.idleMs += dt;
+      addLoad(s, idle ? (rate * dt) / 1000 : 0);
       const j = s.timed.jobs;
       while (j && j.next <= j.until && j.next <= m.t) { j.next += 1000; hostile(m, s, RULES.jobsPerSec, 'jobs'); }
     }

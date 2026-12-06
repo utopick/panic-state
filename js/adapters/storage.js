@@ -10,8 +10,8 @@
     const load = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k)) || {}); } catch { return d; } };
     const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
     const S = load('panic.settings', { motion: 'auto', contrast: 'high', size: 'large', layout: 'us', autoIndent: coarse ? 'on' : 'off',
-      pressure: 'standard', mistakes: 'free', skill: 'normal', timer: '99', music: 50, sfx: 70 });
-    if (!['99', '60', 'off'].includes(S.timer)) S.timer = '99';
+      pressure: 'standard', mistakes: 'free', skill: 'normal', timer: '300', music: 50, sfx: 70 });
+    if (!['300', '120', 'off'].includes(S.timer)) S.timer = '300'; // the old 99 s and 60 s clocks became 5 min and 2 min
     const P = load('panic.progress', { done: {}, unlocked: 1, char: 'mina', outfit: 'original', vs: { p: ['mina', 'rafa'], l: ['python', 'c'], o: ['original', 'original'] } });
     if (!CHARS[P.char]) P.char = 'mina';
     if (!P.vs || !Array.isArray(P.vs.p)) P.vs = { p: ['mina', 'rafa'], l: ['python', 'c'], o: ['original', 'original'] };

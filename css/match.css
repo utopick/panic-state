@@ -56,6 +56,8 @@
 /* round timer (centred in the header) and the Overdrive bar under each meter */
 #s-game .rail.head { position: relative; }
 .rtimer { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: 900 2.5rem/1 var(--mono); color: var(--ink); letter-spacing: .04em; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(65, 224, 188, .45), 2px 2px 0 #000; }
+.rlevel { position: absolute; left: calc(50% + 4.2rem); top: 50%; translate: 0 -50%; font: 900 1rem/1 var(--mono); color: var(--amber); letter-spacing: .06em; white-space: nowrap; }
+.rtimer[hidden] + .rlevel { left: 50%; translate: -50% -50%; }
 .rtimer.low { color: var(--red); text-shadow: 0 0 14px rgba(255, 101, 91, .9), 2px 2px 0 #000; animation: tpulse 1s ease-in-out infinite; }
 @keyframes tpulse { 0%, 100% { scale: 1; } 30% { scale: 1.12; } }
 .od { position: relative; flex: 0 0 56px; width: 100%; background: rgba(6, 12, 16, .9); border: 1.5px solid color-mix(in srgb, var(--a) 45%, transparent); display: flex; align-items: flex-end; }
@@ -128,6 +130,7 @@
   #s-game .rail.head b { display: none; }
   #s-game .rail.head { white-space: nowrap; }
   .rtimer { position: static; translate: none; font-size: 1.7rem; }
+  .rlevel { position: static; translate: none; }
   #g-mode { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .od { flex-basis: 44px; }
   .od b { display: none !important; }

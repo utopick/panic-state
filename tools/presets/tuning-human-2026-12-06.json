@@ -1,0 +1,79 @@
+{
+  "rules": {
+    "start": 10,
+    "roundMs": 300000,
+    "idleMs": 1200,
+    "levelMs": 20000,
+    "levelUp": 1,
+    "readMs": 1200,
+    "readPerChar": 40,
+    "errPauseMs": 400,
+    "superHit": 25
+  },
+  "lang": {
+    "python": {
+      "clear": 10
+    },
+    "javascript": {
+      "jitterHit": 5
+    },
+    "java": {
+      "clear": 16
+    },
+    "go": {
+      "clear": 11
+    },
+    "c": {
+      "clear": 11,
+      "flood": 14,
+      "wrong": 2.5
+    },
+    "rust": {
+      "clear": 12
+    },
+    "prompt": {
+      "clear": 9,
+      "flood": 11,
+      "wrong": 0.75,
+      "ease": 2.2
+    }
+  },
+  "versus": {
+    "cps": 2.6,
+    "err": 0.05
+  },
+  "skill": {
+    "easy": 0.7,
+    "hard": 1.4
+  },
+  "boss": {
+    "vale": {
+      "cps": 2.1,
+      "err": 0.05
+    },
+    "iris": {
+      "cps": 3,
+      "err": 0.05
+    },
+    "morgan": {
+      "cps": 2.2,
+      "err": 0.03
+    },
+    "noor": {
+      "cps": 2.6,
+      "err": 0.06
+    },
+    "rafa": {
+      "cps": 2.75,
+      "err": 0.05
+    },
+    "mina": {
+      "cps": 2.85,
+      "err": 0.04
+    },
+    "halcyon": {
+      "cps": 3.2,
+      "err": 0.03
+    }
+  }
+}

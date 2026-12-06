@@ -1,6 +1,6 @@
 # Panic State
 
-Panic State is a split-screen typing puzzler about keeping your machine alive. Your machine's load climbs every second and it crashes at 100%, so you keep it alive by typing real, readable functions exactly as shown. Every finished function clears some load and then fires its effect at your rival, such as a packet flood, display jitter or background jobs.
+Panic State is a split-screen typing puzzler about keeping your machine alive. Your machine's load climbs whenever you stop typing and it crashes at 100%, so you keep it alive by typing real, readable functions exactly as shown. Every finished function clears some load and then fires its effect at your rival, such as a packet flood, display jitter or background jobs.
 
 Play it in the browser at https://utopick.github.io/panic-state/. It installs as an app (PWA) and works offline once loaded.
 
@@ -20,9 +20,11 @@ On a computer you see both workstations side by side with the two load bars at t
 
 Type the character under the block caret. Press Tab to cross one step of indentation at the start of a line (on phones this is skipped for you) and Enter at the end of each line. A wrong key leaves the caret where it was and breaks your chain of clean functions, and in Hardcore it also adds load. The help screen in the game explains the effects and how each language changes the rhythm.
 
-Duels against a rival or a boss also have a round clock, 99 seconds by default (60 seconds or off in Settings). If nobody has crashed when it runs out, the machine with the lower load wins the round, and two loads within half a point make a draw. Assignments keep their own deadline instead.
+The load only rises while you are not typing: correct keys hold it still, and after a pause of a little over a second it starts to climb (wrong keys do not count as typing). In a duel the level, shown as LV next to the clock, goes up by one every 20 seconds and makes that climb faster, like Tetris speeding up, so a round usually ends after two to four minutes and seven to ten functions a side.
 
-Under each load bar sits a small Overdrive bar. It fills a little with every correct key, more with each clean function and each link of a chain, and a bit whenever you take a hit, so the side that is behind catches up. When it is full it glows, and Ctrl+Enter (Cmd+Enter on a Mac, or the SUPER button on a phone) fires your character's special move, such as Mina's SUDO RM -RF or Dr. Vale's BLUE SCREEN OF DOOM. A special sends 30 load to your rival, clears 15 from your own machine and ends any jitter or jobs running on you, and then the bar starts again from empty. The computer fires its own special shortly after its bar fills.
+Duels against a rival or a boss also have a round clock, five minutes by default (two minutes or off in Settings). If nobody has crashed when it runs out, the machine with the lower load wins the round, and two loads within half a point make a draw. Assignments keep their own deadline instead.
+
+Under each load bar sits a small Overdrive bar. It fills a little with every correct key, more with each clean function and each link of a chain, and a bit whenever you take a hit, so the side that is behind catches up. When it is full it glows, and Ctrl+Enter (Cmd+Enter on a Mac, or the SUPER button on a phone) fires your character's special move, such as Mina's SUDO RM -RF or Dr. Vale's BLUE SCREEN OF DOOM. A special sends 25 load to your rival, clears 15 from your own machine and ends any jitter or jobs running on you, and then the bar starts again from empty. The computer fires its own special shortly after its bar fills.
 
 ## Working on it
 
@@ -30,7 +32,7 @@ The game is plain HTML, CSS and JavaScript with no build step and no dependencie
 
 To try it locally, serve the folder (`python3 -m http.server 8091`) and open http://127.0.0.1:8091/. To test, run `node --test tests/` for the rules, the art paths and every Learn lesson, and `python tests/e2e.py` (Selenium and Chrome) for a full run through the menus, a versus round, an assignment, a boss, Learn mode and the phone layout. After you add or change files, run `tools/build-sw.sh` so the offline cache lists them.
 
-The balance values follow the design draft. Because those starting values end rounds very quickly, the default "Standard" pressure uses a slower passive load, and the "Design draft" setting restores the original 3 load per second.
+The balance values started from the design draft and were then tuned for human players with the simulator in `tools/balance.js` (see `tools/balance.md`). The "Design draft" pressure setting still uses the draft's 3 load per idle second as its base rate.
 
 ## License
 

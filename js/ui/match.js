@@ -70,7 +70,7 @@
     function beginRound() {
       const seed = G.kind === 'level' ? levelSeed(G.chapter, G.level) + G.round : (Math.random() * 1e9) | 0;
       const auto = S.autoIndent === 'on';
-      if (!G.assign) G.tiers = G.kind === 'level' ? [1, 2, 3, 4, 5] : VS_TIERS[Math.min(G.round, VS_TIERS.length) - 1];
+      if (!G.assign) G.tiers = VS_TIERS[Math.min(G.round, VS_TIERS.length) - 1]; // versus and boss duels alike
       const sides = G.cfg.map((c, i) => E.makeSide({ char: c.char, langs: c.langs, packs: PACKS, ai: c.ai ? Object.assign({}, c.ai) : null,
         special: CHARS[c.char].special, autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, hardcore: S.mistakes === 'hardcore', effects: G.effects, phase: c.ai ? CHARS[c.char].phase : null, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
       const mode = G.assign ? 'assignment' : G.kind === 'level' ? 'boss' : 'versus';
@@ -179,8 +179,11 @@
     function renderTimer() {
       const m = G.m, t = $('#g-timer'), sec = m.left == null ? 0 : Math.ceil(m.left / 1000);
       t.hidden = m.left == null;
-      const txt = String(sec).padStart(2, '0');
+      const txt = m.timeMs > 99000 ? clock(m.left) : String(sec).padStart(2, '0'); // 4:59 for the long clocks
       if (t.textContent !== txt) t.textContent = txt;
+      const lv = $('#g-level'), lt = `LV ${m.level}`; // the pressure level of a duel (engine tick)
+      lv.hidden = !!m.assign;
+      if (lv.textContent !== lt) lv.textContent = lt;
       t.classList.toggle('low', m.left != null && sec <= 10 && m.state === 'play');
       $('#g-super').hidden = !coarse || !!m.assign || G.over || m.sides[0].od < E.RULES.odMax;
     }

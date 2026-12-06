@@ -45,3 +45,19 @@ test('a language ease override speeds up its typist and is undone', () => {
   assert.ok(fast.matrix[0][1] > base.matrix[0][1], `${fast.matrix[0][1]} > ${base.matrix[0][1]}`);
   assert.strictEqual(B.E.LANG.c.ease, .9);
 });
+
+test('--human plays a human profile against the rival at a skill, and --campaign plays the chapters', () => {
+  const o = B.parseArgs(['--human', '2.6,.05', '--rival', 'hard', '--langs', 'c,python', '--runs', '4', '--seed', '3']);
+  assert.deepStrictEqual([o.human, o.rival], [{ cps: 2.6, err: .05, rhythm: 'steady' }, 'hard']);
+  assert.throws(() => B.parseArgs(['--campaign']), /--human/);
+  const r = B.run(o);
+  assert.strictEqual(r.matches, 8, 'runs per human language');
+  assert.deepStrictEqual(r.rival, Object.assign({}, r.rival, B.rivalAI('hard')), 'the rival is the game\'s versus AI at that skill');
+  assert.ok(r.human.functions > 0 && r.human.roundS > 0 && r.winRate >= 0 && r.winRate <= 100);
+  const slow = B.run(Object.assign({}, o, { human: { cps: 1, err: .1, rhythm: 'steady' } })), fast = B.run(Object.assign({}, o, { human: { cps: 6, err: .01, rhythm: 'steady' } }));
+  assert.ok(fast.winRate > slow.winRate, `a faster human wins more (${fast.winRate} > ${slow.winRate})`);
+  assert.throws(() => B.run(Object.assign({}, o, { rival: 'nope' })), /unknown rival/);
+  const c = B.run({ human: { cps: 3, err: .03, rhythm: 'steady' }, campaign: true, runs: 1, seed: 2 });
+  assert.strictEqual(c.campaign.length, B.R.CHAPTERS.length);
+  assert.ok(c.campaign.every((ch) => ch.levels.length === 9 && ch.boss.id === B.R.CHAPTERS.find((x) => x.id === ch.chapter).boss));
+});

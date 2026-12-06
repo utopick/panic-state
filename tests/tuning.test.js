@@ -67,8 +67,8 @@ test('the simulator takes the debug menu format, AI values included', () => {
   const o = { chars: ['vale', 'mina'], profiles: true, runs: 6, rounds: 1, seed: 3 };
   const base = B.run(o), slow = B.run(Object.assign({ override: { boss: { mina: { cps: .8 } } } }, o));
   assert.ok(slow.matrix[0][1] > base.matrix[0][1], `Vale beats a slowed Mina more often (${slow.matrix[0][1]} > ${base.matrix[0][1]})`);
-  assert.strictEqual(R.BOSS_AI.mina[0], 3.6);
+  assert.strictEqual(R.BOSS_AI.mina[0], 2.85);
   const fast = B.run({ langs: ['c', 'python'], runs: 6, rounds: 1, seed: 3, override: { versus: { cps: 6 } } });
   assert.strictEqual(fast.options.skill.cps, 6, 'the equal typist follows versus.cps');
-  assert.strictEqual(TN.VS_AI.cps, 3.75);
+  assert.strictEqual(TN.VS_AI.cps, 2.6);
 });

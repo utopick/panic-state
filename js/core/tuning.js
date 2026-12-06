@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   // The versus rival on Normal, before the skill multiplier (js/ui/match.js and tools/balance.js read it from here).
-  const VS_AI = { cps: 3.75, err: .015 };
+  const VS_AI = { cps: 2.6, err: .05 };
   const RHYTHMS = ['steady', 'bursts', 'uneven'];
   const BOSS_F = ['cps', 'err', 'rhythm'];
 

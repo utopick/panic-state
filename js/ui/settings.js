@@ -11,7 +11,7 @@
     ['pressure', 'Load pressure', { relaxed: 'Relaxed', standard: 'Standard', design: 'Design draft' }],
     ['mistakes', 'Wrong keys', { free: 'Only break the chain', hardcore: 'Hardcore: add load' }],
     ['skill', 'Rival skill', { easy: 'Easy', normal: 'Normal', hard: 'Hard' }],
-    ['timer', 'Round timer', { 99: '99 s', 60: '60 s', off: 'Off' }],
+    ['timer', 'Round timer', { 300: '5 min', 120: '2 min', off: 'Off' }],
     ['music', 'Music volume', null], ['sfx', 'Effects volume', null],
   ];
   PS.ui.settings = function (app) {
