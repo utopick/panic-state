@@ -14,15 +14,19 @@
 <link rel="stylesheet" href="css/menus.css">
 <link rel="stylesheet" href="css/match.css">
 <link rel="stylesheet" href="css/fx.css">
+<link rel="stylesheet" href="css/select.css">
+<link rel="stylesheet" href="css/anim.css">
 </head>
 <body>
 <div id="app">
 
  <!-- TITLE -->
  <section class="screen" id="s-title" data-bg="arcade">
+  <canvas class="glyphs" aria-hidden="true"></canvas>
   <div class="title-wrap">
-   <img class="logo" alt="Panic State">
+   <div class="logo-fx"><img class="logo" alt="Panic State"></div>
    <nav class="menu" aria-label="Main menu">
+    <i class="menu-sel" aria-hidden="true"></i>
     <button class="btn" data-go="campaign" data-key="c">Campaign</button>
     <button class="btn" data-go="versus" data-key="v">Versus</button>
     <button class="btn" data-go="settings" data-key="s">Settings</button>
@@ -32,16 +36,18 @@
   <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CONFIRM</span></footer>
  </section>
 
- <!-- VERSUS SELECT -->
+ <!-- VERSUS SELECT (js/ui/versus.js, css/select.css) -->
  <section class="screen" id="s-versus" data-bg="versus" hidden>
   <header class="rail head"><b>PANIC STATE</b><span>VERSUS / CHARACTER SELECT</span></header>
-  <div class="vs-panels">
-   <div class="frame vs-panel" data-p="0"><img class="pose" alt=""><div class="vs-info"><h2></h2><p class="os"></p><button class="btn lang"></button><button class="btn outfit" hidden>Outfit</button><p class="who">YOU</p></div></div>
-   <div class="frame vs-panel" data-p="1"><img class="pose" alt=""><div class="vs-info"><h2></h2><p class="os"></p><button class="btn lang"></button><button class="btn outfit" hidden>Outfit</button><p class="who">AI RIVAL</p></div></div>
+  <div class="sel-time" id="sel-time" aria-label="Seconds left">30</div>
+  <div class="sel-stage">
+   <div class="sel-side" data-p="0"><img class="sel-pose outline" alt=""><div class="sel-card"><p class="who"></p><h2></h2><p class="os"></p><div class="sel-row"><button class="sbtn sel-lang" title="Language (Tab or L)"></button><button class="sbtn sel-outfit" title="Outfit (O)" hidden></button></div><div class="sel-alts" title="Colour (keys 1 to 6)"></div><b class="state"></b></div></div>
+   <div class="sel-grid" id="roster"></div>
+   <div class="sel-side" data-p="1"><img class="sel-pose outline" alt=""><div class="sel-card"><p class="who"></p><h2></h2><p class="os"></p><div class="sel-row"><button class="sbtn sel-lang" title="Language (Tab or L)"></button><button class="sbtn sel-outfit" title="Outfit (O)" hidden></button></div><div class="sel-alts" title="Colour (keys 1 to 6)"></div><b class="state"></b></div></div>
   </div>
-  <div class="roster" id="roster"></div>
-  <div class="vs-actions"><button class="btn" id="vs-back" data-key="b">Back</button><button class="btn" id="vs-random" data-key="r">Random rival</button><button class="btn warm" id="vs-start" data-key="f">Fight</button></div>
-  <footer class="rail foot"><span><kbd>TAB</kbd> SELECT</span><span><kbd>ENTER</kbd> CONFIRM</span><span><kbd>B</kbd> BACK</span></footer>
+  <div class="sel-actions"><button class="sbtn" id="sel-back">Back</button><button class="sbtn" id="sel-random">Random rival</button></div>
+  <footer class="rail foot" id="sel-hints"></footer>
+  <div class="sel-vs" id="sel-vs" hidden><div class="vs-half" data-p="0"><img alt=""><div><h2></h2><p></p></div></div><b class="vs-mark">VS</b><div class="vs-half" data-p="1"><img alt=""><div><h2></h2><p></p></div></div></div>
  </section>
 
  <!-- CAMPAIGN -->
@@ -82,19 +88,23 @@
    <p>Each language changes the rhythm. Python clears 4 extra on a clean function, and in Hardcore it punishes indentation slips. JavaScript's jitter also deals 4 load, but its functions clear only 10. Java clears 16 while its floods hit for 9. Go clears 7 extra on every third clean function in a row. C floods hit for 16, and in Hardcore every wrong key costs 3. Rust blunts the next hit by 4 after a clean function.</p>
    <h3>Modes</h3>
    <p>In the campaign you work through seven chapters. Levels 1 to 9 are assignments where you finish a quota of functions before the clock runs out, and level 10 is a duel against the chapter's boss. In Versus you pick any two characters and languages and play against the computer. Rounds are first to two wins.</p>
+   <h3>Round timer</h3>
+   <p>Duels against a rival or a boss have a round clock at the top of the screen, 99 seconds unless you change it in Settings, and it turns red for the last ten. If nobody has crashed when it reaches zero, the machine with the lower load wins the round, and if the two loads are within half a point it is a draw. Assignments keep their own deadline instead.</p>
+   <h3>Specials</h3>
+   <p>The small Overdrive bar under each load bar fills as you type. Every correct key adds a little, a clean function adds 8, a chain adds more with every link, and each hit you take adds 3, so a machine that is losing catches up faster. When the bar is full it glows, and pressing <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (or <kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac, or the big SUPER button on a phone) fires your character's special move. It sends 25 load to your rival, clears 15 from your own machine and ends any jitter or jobs running on you, and then the bar starts again from empty. A Rust shield still takes 4 off a special, and the computer fires its own special soon after its bar fills, so watch its glow.</p>
    <button class="btn" id="help-back" data-key="b">Back</button>
   </div>
  </section>
 
  <!-- GAME -->
  <section class="screen" id="s-game" hidden>
-  <header class="rail head"><b>PANIC STATE</b><span id="g-mode"></span><button class="btn mini" id="g-pause" title="Pause (Esc)">II</button></header>
+  <header class="rail head"><b>PANIC STATE</b><span class="rtimer" id="g-timer" hidden></span><span id="g-mode"></span><button class="btn mini" id="g-pause" title="Pause (Esc)">II</button></header>
   <div class="arena" id="arena">
    <section class="pane" data-side="0"><div class="room"></div><div class="glass"></div>
     <div class="plate"></div><div class="fxnow"></div><div class="code"></div><div class="next"></div>
     <div class="sprite"></div><div class="badges"></div><div class="result" hidden></div></section>
-   <div class="meter" data-m="0"><b class="val"></b><div class="track"></div><div class="side-alerts"></div><span class="mlabel"></span></div>
-   <div class="meter" data-m="1"><b class="val"></b><div class="track"></div><div class="side-alerts"></div><span class="mlabel"></span></div>
+   <div class="meter" data-m="0"><b class="val"></b><div class="track"></div><div class="od" title="Overdrive"><i></i><b>CTRL+ENTER</b></div><div class="side-alerts"></div><span class="mlabel"></span></div>
+   <div class="meter" data-m="1"><b class="val"></b><div class="track"></div><div class="od" title="Overdrive"><i></i></div><div class="side-alerts"></div><span class="mlabel"></span></div>
    <section class="pane" data-side="1"><div class="room"></div><div class="glass"></div>
     <div class="plate"></div><div class="fxnow"></div><div class="code"></div><div class="next"></div>
     <div class="sprite"></div><div class="badges"></div><div class="result" hidden></div>
@@ -102,11 +112,13 @@
   </div>
   <div class="mbrief" id="mbrief" hidden></div>
   <div class="count" id="count" hidden></div>
+  <button class="btn super" id="g-super" title="Fire your special" hidden>SUPER</button>
   <footer class="rail foot" id="g-foot"></footer>
   <textarea id="kb" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here" enterkeyhint="enter"></textarea>
  </section>
 
  <!-- MODAL (dialogue, pause, results) -->
+ <div class="wipe" id="wipe" aria-hidden="true"></div>
  <div class="veil" id="veil" hidden><div class="frame modal" id="modal" role="dialog" aria-modal="true"></div></div>
  <div class="toast" id="toast" hidden></div>
 </div>

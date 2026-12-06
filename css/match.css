@@ -55,6 +55,22 @@
 .meter .mlabel { font: 600 .7rem var(--mono); color: var(--muted); writing-mode: vertical-rl; rotate: 180deg; display: none; }
 .side-alerts { position: absolute; top: 34px; left: 50%; translate: -50% 0; display: grid; gap: 4px; z-index: 4; justify-items: center; }
 .alert { font: 700 .72rem var(--mono); white-space: nowrap; padding: 2px 4px; background: rgba(50, 14, 14, .95); color: #ffb3ac; border: 1px solid var(--red); }
+/* round timer (centred in the header) and the Overdrive bar under each meter */
+#s-game .rail.head { position: relative; }
+.rtimer { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: 900 2.5rem/1 var(--mono); color: var(--ink); letter-spacing: .04em; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(65, 224, 188, .45), 2px 2px 0 #000; }
+.rtimer.low { color: var(--red); text-shadow: 0 0 14px rgba(255, 101, 91, .9), 2px 2px 0 #000; animation: tpulse 1s ease-in-out infinite; }
+@keyframes tpulse { 0%, 100% { scale: 1; } 30% { scale: 1.12; } }
+.od { position: relative; flex: 0 0 56px; width: 100%; background: rgba(6, 12, 16, .9); border: 1.5px solid color-mix(in srgb, var(--a) 45%, transparent); display: flex; align-items: flex-end; }
+.od i { display: block; width: 100%; height: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--a) 70%, #000), #fff8d0); transition: height .12s; }
+.od.full { border-color: #ffd36b; box-shadow: 0 0 14px #ffd36b, inset 0 0 8px #ffd36b; animation: odglow .7s ease-in-out infinite alternate; }
+.od.full i { background: linear-gradient(0deg, #ff7a2f, #ffd36b 55%, #fff); }
+@keyframes odglow { to { box-shadow: 0 0 26px #ffd36b, inset 0 0 12px #fff; } }
+.od b { display: none; position: absolute; bottom: 0; right: calc(100% + 10px); white-space: nowrap; font: 900 .85rem var(--mono); color: #000; background: #ffd36b; padding: 4px 8px; letter-spacing: .08em; box-shadow: 0 0 14px #ffd36b; z-index: 4; }
+.od.full b { display: block; }
+.btn.super { position: absolute; right: 50px; bottom: 120px; width: auto; z-index: 30; min-height: 64px; padding: 10px 26px; font: 900 italic 1.5rem var(--sans); letter-spacing: .06em; color: #000; background: linear-gradient(90deg, #ffd36b, #ff9a3c); --a: #fff; box-shadow: 0 0 24px #ffd36b; animation: odglow .7s ease-in-out infinite alternate; }
+.btn.super::after { content: none; }
+.timeup { font: 900 italic clamp(2.6rem, 6vw, 5rem)/1 var(--sans); color: var(--red); letter-spacing: .08em; text-shadow: 0 0 18px rgba(255, 101, 91, .8), 4px 4px 0 #000; }
+.rm .rtimer.low, .rm .od.full, .rm .btn.super { animation: none; }
 .burst { position: fixed; width: 18px; height: 18px; border-radius: 50%; background: var(--red); box-shadow: 0 0 18px 6px rgba(255, 101, 91, .6); z-index: 50; pointer-events: none; transition: left .45s ease-in, top .45s ease-in, opacity .45s; }
 
 /* assignment brief */
@@ -113,6 +129,11 @@
   .alert { font-size: .62rem; padding: 1px 2px; }
   #s-game .rail.head b { display: none; }
   #s-game .rail.head { white-space: nowrap; }
+  .rtimer { position: static; translate: none; font-size: 1.7rem; }
+  #g-mode { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .od { flex-basis: 44px; }
+  .od b { display: none !important; }
+  .btn.super { right: 44px; bottom: 16px; }
   .badges { right: 12px; top: 10px; }
   .mbrief:not([hidden]) { display: flex; gap: 10px; align-items: center; justify-content: space-between; font: 700 .8rem var(--mono); color: var(--amber); background: rgba(30, 16, 8, .85); border: 1px solid var(--amber); padding: 6px 10px; text-transform: uppercase; }
   .mbrief .quota { display: flex; gap: 4px; } .mbrief .quota i { width: 16px; height: 10px; border: 1px solid var(--amber); } .mbrief .quota i.done { background: var(--amber); }
@@ -130,3 +151,4 @@
 @media (prefers-reduced-motion: reduce) { .code .cur { animation: none; } }
 .rm .code .cur { animation: none; }
 .rm .burst { transition: none; }
+@media (pointer: coarse) { .od b { display: none !important; } }

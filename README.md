@@ -16,6 +16,10 @@ On a computer you see both workstations side by side with the two load bars at t
 
 Type the character under the block caret. Press Tab to cross one step of indentation at the start of a line (on phones this is skipped for you) and Enter at the end of each line. A wrong key leaves the caret where it was and breaks your chain of clean functions, and in Hardcore it also adds load. The help screen in the game explains the effects and how each language changes the rhythm.
 
+Duels against a rival or a boss also have a round clock, 99 seconds by default (60 seconds or off in Settings). If nobody has crashed when it runs out, the machine with the lower load wins the round, and two loads within half a point make a draw. Assignments keep their own deadline instead.
+
+Under each load bar sits a small Overdrive bar. It fills a little with every correct key, more with each clean function and each link of a chain, and a bit whenever you take a hit, so the side that is behind catches up. When it is full it glows, and Ctrl+Enter (Cmd+Enter on a Mac, or the SUPER button on a phone) fires your character's special move, such as Mina's SUDO RM -RF or Dr. Vale's BLUE SCREEN OF DOOM. A special sends 25 load to your rival, clears 15 from your own machine and ends any jitter or jobs running on you, and then the bar starts again from empty. The computer fires its own special shortly after its bar fills.
+
 ## Working on it
 
 The game is plain HTML, CSS and JavaScript with no build step and no dependencies. The rules live in `js/core/` and never touch the page, the screens live in `js/ui/`, and the screens reach saved data, sound, pictures and effects only through the ports in `js/ports.js`, which `js/app.js` fills with the adapters in `js/adapters/`. `docs/ARCHITECTURE.md` explains the layout and where each kind of change goes, and `docs/ART.md` explains the art: one folder per character in `assets/characters/`, the size of every picture, the sprite sheet, and how to replace a character or add a new one. `docs/AUDIO.md` explains how a recorded file can replace any synthesized song or sound effect. The plans for later are in `docs/ROADMAP.md`.

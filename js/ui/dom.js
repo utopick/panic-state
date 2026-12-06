@@ -11,9 +11,14 @@
   const back = { versus: 'title', campaign: 'title', settings: 'title', help: 'title' };
 
   const dom = { $, $$, esc, coarse, screen: 'title' };
+  // The screen switches at once; the wipe (css/anim.css) is only decoration on top and never takes pointer events.
   dom.show = function (id) {
-    $$('.screen').forEach((s) => (s.hidden = s.id !== 's-' + id));
+    const prev = dom.screen, el = $('#s-' + id), w = $('#wipe');
+    $$('.screen').forEach((s) => { s.hidden = s !== el; s.classList.toggle('enter', s === el); });
     dom.screen = id;
+    if (w && prev !== id && id !== 'game') { w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
+    clearTimeout(dom.show.t); dom.show.t = setTimeout(() => el && el.classList.remove('enter'), 700);
+    document.dispatchEvent(new CustomEvent('ps:screen', { detail: id }));
     if (id !== 'game') { const f = $('#s-' + id + ' .btn, #s-' + id + ' .chip'); if (f && !coarse) f.focus(); }
   };
   dom.toast = function toast(msg) {

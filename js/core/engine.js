@@ -9,6 +9,10 @@
     flood: 12, jitterMs: 5000, jobsMs: 4000, jobsPerSec: 3, gcExtra: 10,
     cooldownMs: 6000, blocked: 4, countdownMs: 3000,
     chain: 2, chainMax: 5, // clean functions in a row: the 2nd adds 2 more, up to 10 at the 6th
+    roundMs: 99000, drawWithin: .5, // round timer (versus and boss): lower load wins, closer than this is a draw
+    // Overdrive bar 0-100: what fills it, and the special it fires when full (Ctrl+Enter)
+    odMax: 100, odKey: .6, odClean: 8, odLink: 4, odLinkCap: 16, odHit: 3,
+    superHit: 25, superClear: 15, superDelay: [600, 1800], // AI waits this long (ms) after its bar fills
   };
   const LANG = {
     python:     { label: 'Python',     clear: 12, cleanBonus: 4, indentErr: 1 },
@@ -49,11 +53,12 @@
   }
   function cost(f) { return f.lines.reduce((n, l) => n + l.trim().length + 1 + (lead(l) ? 1 : 0), 0); }
 
-  /* A side is one machine. opts: {char, langs:[lang...], packs, perks, ai, autoIndent, tiers, seed, effects, hardcore}.
+  /* A side is one machine. opts: {char, langs:[lang...], packs, perks, ai, autoIndent, tiers, seed, effects, hardcore, special}.
+     special is the name of the character's special move (roster.js), only echoed in the 'special' event.
      A wrong key always breaks the clean streak; only hardcore sides also take load for it. */
   function makeSide(opts) {
     const s = {
-      char: opts.char, langs: opts.langs, lang: opts.langs[0], packs: opts.packs, perks: opts.perks !== false,
+      char: opts.char, special: opts.special || 'SPECIAL', od: 0, langs: opts.langs, lang: opts.langs[0], packs: opts.packs, perks: opts.perks !== false,
       ai: opts.ai || null, autoIndent: !!opts.autoIndent, hardcore: !!opts.hardcore, tiers: opts.tiers || [0, 1, 2, 3],
       effects: opts.effects || null, // fixed effect cycle (assignments) or null for a seeded mix
       load: RULES.start, crashed: false, fn: null, next: null, li: 0, col: 0, fnErr: 0, fnStart: 0,
@@ -61,7 +66,7 @@
       r: rng(opts.seed || 1), used: new Set(), n: 0, lastKey: 0,
       stats: { functions: 0, clean: 0, errors: 0, keys: 0, peak: RULES.start, sent: {}, blocked: 0, times: [] },
     };
-    if (s.ai) Object.assign(s.ai, { acc: 0, wait: 0, phase: 0, phaseT: 0 });
+    if (s.ai) Object.assign(s.ai, { acc: 0, wait: 0, phase: 0, phaseT: 0, superAt: null });
     s.next = pickFunction(s);
     return s;
   }
@@ -88,9 +93,12 @@
     m.events.push({ type: 'function', side: m.sides.indexOf(s) });
   }
 
-  /* mode: 'versus' | 'boss' | 'assignment'. assignment: {quota, timeMs|null}. rate: passive load per second per side. */
+  /* mode: 'versus' | 'boss' | 'assignment'. assignment: {quota, timeMs|null}. rate: passive load per second per side.
+     timeMs: the round timer of a versus or boss round (null or absent: no limit); m.left counts it down. */
   function makeMatch(o) {
+    const timed = o.mode !== 'assignment' && o.timeMs > 0;
     const m = { mode: o.mode, sides: o.sides, rate: o.rate, t: 0, state: 'countdown', events: [], result: null,
+      timeMs: timed ? o.timeMs : null, left: timed ? o.timeMs : null,
       assign: o.assign ? { quota: o.assign.quota, done: 0, timeMs: o.assign.timeMs, left: o.assign.timeMs, samples: [] } : null };
     return m;
   }
@@ -103,6 +111,29 @@
     if (s.shield) { amount = Math.max(0, amount - LANG.rust.shield); s.shield = false; m.events.push({ type: 'shield', side: m.sides.indexOf(s) }); }
     addLoad(s, amount);
     m.events.push({ type: 'hit', side: m.sides.indexOf(s), amount, why });
+    gain(m, s, RULES.odHit); // comeback
+    return amount;
+  }
+
+  // Overdrive: fills only in a duel, stops at full and says so once; an AI side then picks a moment to fire.
+  function gain(m, s, v) {
+    if (m.mode === 'assignment' || m.state !== 'play' || s.crashed || s.od >= RULES.odMax) return;
+    s.od = Math.min(RULES.odMax, s.od + v);
+    if (s.od < RULES.odMax) return;
+    m.events.push({ type: 'overdrive', side: m.sides.indexOf(s) });
+    if (s.ai) { const [a, b] = RULES.superDelay; s.ai.superAt = m.t + a + s.r() * (b - a); }
+  }
+
+  /* Fire side i's special (Ctrl+Enter, or the AI when its moment comes). Only with a full bar: 25 load to the rival
+     through hostile() (so a Rust shield still blunts it), 15 off your own load, and your own jitter and jobs end. */
+  function special(m, i) {
+    const s = m.sides[i], opp = opponent(m, s);
+    if (m.state !== 'play' || s.crashed || s.od < RULES.odMax || !opp || opp.crashed) return false;
+    s.od = 0; if (s.ai) s.ai.superAt = null;
+    const amount = hostile(m, opp, RULES.superHit, 'special');
+    addLoad(s, -RULES.superClear); s.timed = {};
+    m.events.push({ type: 'special', side: i, name: s.special, amount, clear: RULES.superClear });
+    return true;
   }
   function addLoad(s, v) { s.load = clamp(s.load + v); if (s.load > s.stats.peak) s.stats.peak = s.load; }
 
@@ -135,6 +166,7 @@
     s.stats.times.push({ id: fn.id, lang: fn.lang, ms: m.t - s.fnStart, errors: s.fnErr });
     s.stats.sent[fn.effect] = (s.stats.sent[fn.effect] || 0) + 1;
     m.events.push({ type: 'complete', side: i, effect: fn.effect, clean, clear, fn, chain: clean ? s.cleanStreak : 0 });
+    if (clean) gain(m, s, RULES.odClean + (s.cleanStreak >= 2 ? Math.min(RULES.odLink * s.cleanStreak, RULES.odLinkCap) : 0));
     const opp = opponent(m, s);
     if (clean && s.cleanStreak >= 2) { // the chain bonus hits the rival, or cools you when there is none
       const bonus = RULES.chain * Math.min(s.cleanStreak - 1, RULES.chainMax);
@@ -172,7 +204,7 @@
     } else if (k === 'Tab' || k === '\t') {
       if (s.col < ind) { s.col = Math.min(ind, s.col + (s.fn.indent - (s.col % s.fn.indent))); ok = true; }
     } else if (s.col < line.length && line[s.col] === k) { s.col++; ok = true; }
-    if (ok) { s.stats.keys++; s.lastKey = m.t; m.events.push({ type: 'key', side: i }); return true; }
+    if (ok) { s.stats.keys++; s.lastKey = m.t; m.events.push({ type: 'key', side: i }); gain(m, s, RULES.odKey); return true; }
     if (repeat) return false;
     let pen = 0;
     if (s.hardcore) { pen = perk(s, 'wrong') || RULES.wrong; if (s.col < ind && perk(s, 'indentErr')) pen += perk(s, 'indentErr'); }
@@ -186,6 +218,7 @@
   // AI typist: steady, bursts (Iris) or uneven. ai: {cps, err, rhythm}.
   function aiStep(m, i, dt) {
     const s = m.sides[i], ai = s.ai;
+    if (ai.superAt != null && m.t >= ai.superAt) special(m, i);
     if (ai.rhythm === 'bursts') {
       ai.phaseT += dt;
       const len = ai.phase ? 900 : 1600;
@@ -234,9 +267,13 @@
     const down = m.sides.map((s) => s.crashed);
     if (down[0] && down[1]) return end(m, { winner: null, reason: 'double' });
     if (down[0] || down[1]) return end(m, { winner: down[0] ? 1 : 0, reason: 'crash' });
+    if (m.left != null) {
+      m.left = Math.max(0, m.left - dt);
+      if (!m.left) { const d = m.sides[0].load - m.sides[1].load; return end(m, { winner: Math.abs(d) <= RULES.drawWithin ? null : d < 0 ? 0 : 1, reason: 'time' }); }
+    }
   }
   function end(m, result) { m.state = 'over'; m.result = result; m.events.push({ type: 'over', result }); }
 
-  const api = { RULES, LANG, EFFECTS, OFFENSIVE, rng, hash, lead, cost, byEffect, makeSide, makeMatch, key, tick, expected };
+  const api = { RULES, LANG, EFFECTS, OFFENSIVE, rng, hash, lead, cost, byEffect, makeSide, makeMatch, key, special, tick, expected };
   if (typeof module === 'object' && module.exports) module.exports = api; else (root.PS = root.PS || {}).Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

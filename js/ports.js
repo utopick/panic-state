@@ -41,6 +41,10 @@
    * @property {function(string): string} map  map(name) gives a city map tile or layer, assets/map/<name>.webp (planned).
    * @property {function(string, string): string} expression  expression(look, name) gives a story expression such as
    *   'smile' from the character's expressions/ folder, or the pose when that expression is not drawn (planned).
+   * @property {function(string, string, number): Promise<string>} tinted  tinted(look, slot, alt) gives the url of that art
+   *   in colour alt `alt` (roster ALTS; 0 is the file itself). The recolour runs once, in slices, and is cached.
+   * @property {function(string, number): string} accent  accent(id, alt) gives the character's accent colour in that alt,
+   *   for the UI and the .outline class.
    */
 
   /**
@@ -68,7 +72,7 @@
     // Called once by js/app.js; refuses an adapter that lacks a method its port promises.
     fill(adapters) {
       const need = { storage: ['saveSettings', 'saveProgress', 'appendLog', 'logText'], audio: ['init', 'vol', 'music'],
-        art: ['url', 'screen', 'scene', 'map', 'expression'], fx: ['init', 'spark', 'volley', 'ring', 'float', 'shake', 'cutin'] };
+        art: ['url', 'screen', 'scene', 'map', 'expression', 'tinted', 'accent'], fx: ['init', 'spark', 'volley', 'ring', 'float', 'shake', 'cutin'] };
       for (const [port, methods] of Object.entries(need)) {
         const a = adapters[port];
         const missing = methods.filter((m) => !a || typeof a[m] !== 'function');

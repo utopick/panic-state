@@ -19,8 +19,8 @@
     function startVersus() {
       const sk = SKILL[S.skill].m, rival = P.vs.p[1], c = CHARS[rival];
       G = { kind: 'versus', wins: [0, 0], round: 1, rate: PRESSURE[S.pressure].vs,
-        cfg: [sideCfg(P.vs.p[0], P.vs.o[0], [P.vs.l[0]], {}),
-          sideCfg(rival, P.vs.o[1], [P.vs.l[1]], { ai: { cps: 3.0 * sk, err: .035 / sk, rhythm: c.rhythm || 'steady' } })] };
+        cfg: [sideCfg(P.vs.p[0], P.vs.o[0], [P.vs.l[0]], { alt: P.vs.a[0] }),
+          sideCfg(rival, P.vs.o[1], [P.vs.l[1]], { alt: P.vs.a[1], ai: { cps: 3.0 * sk, err: .035 / sk, rhythm: c.rhythm || 'steady' } })] };
       beginRound();
     }
 
@@ -72,9 +72,14 @@
       const auto = S.autoIndent === 'on';
       if (!G.assign) G.tiers = G.kind === 'level' ? [1, 2, 3, 4, 5] : [[0, 1, 2], [1, 2, 3, 4], [2, 3, 4, 5]][Math.min(G.round, 3) - 1];
       const sides = G.cfg.map((c, i) => E.makeSide({ char: c.char, langs: c.langs, packs: PACKS, ai: c.ai ? Object.assign({}, c.ai) : null,
-        autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, hardcore: S.mistakes === 'hardcore', effects: G.effects, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
+        special: CHARS[c.char].special, autoIndent: c.ai ? false : auto, seed: seed + i * 7919, tiers: G.tiers, hardcore: S.mistakes === 'hardcore', effects: G.effects, perks: G.kind === 'versus' || G.level === 10 || G.perks }));
       const mode = G.assign ? 'assignment' : G.kind === 'level' ? 'boss' : 'versus';
-      G.m = E.makeMatch({ mode, sides, rate: G.rate, assign: G.assign });
+      G.m = E.makeMatch({ mode, sides, rate: G.rate, assign: G.assign, timeMs: S.timer === 'off' ? null : S.timer * 1000 });
+      G.pose = G.cfg.map((c, i) => { // the special's full-body pose, in the side's colour alt when the art port can tint
+        if (art.tinted && c.alt) art.tinted(c.look, 'pose', c.alt).then((u) => { if (G && G.pose) G.pose[i] = u; }, () => {});
+        return art.url(c.look, 'pose');
+      });
+      G.freeze = 0; $('#g-super').hidden = true;
       G.anim = sides.map(() => ({ clip: 'normal', f: 0, t: 0, once: null, hold: false }));
       G.hits = [0, 0]; panes.forEach((p) => p.querySelectorAll('.hits, .cutin').forEach((e) => e.remove()));
       G.paused = false; G.last = performance.now(); G.over = false; G.stamp = false;
@@ -97,7 +102,9 @@
         if (!showPane) { ['.plate', '.fxnow', '.code', '.next', '.sprite', '.badges'].forEach((s) => ($(s, p).style.display = 'none')); $('.room', p).style.backgroundImage = `url(${art.url(CHAPTERS[G.chapter].boss, 'room')})`; return; }
         ['.plate', '.fxnow', '.code', '.next', '.sprite', '.badges'].forEach((s) => ($(s, p).style.display = ''));
         $('.room', p).style.backgroundImage = `url(${art.url(c.look, 'room')})`;
-        const sp = $('.sprite', p); sp.style.backgroundImage = `url(${art.url(c.look, 'sprites')})`;
+        // colour alt (campaign sides have none, so alt 0): the recoloured sheet arrives from the art port's cache
+        const sp = $('.sprite', p); sp.classList.add('outline'); sp.style.setProperty('--ol', art.accent(c.char, c.alt));
+        sp.style.backgroundImage = 'none'; art.tinted(c.look, 'sprites', c.alt).then((u) => { if (G && G.cfg[i] === c) sp.style.backgroundImage = `url(${u})`; });
         sp.classList.toggle('flip', (i === 0) === (CHARS[c.char].facing === 'left'));
       });
       $('#mbrief').hidden = !assign;
@@ -162,9 +169,20 @@
           label = a.left == null ? '∞' : clock(a.left);
         } else { const s = m.sides[i]; if (!s) return; v = s.load; label = Math.round(v) + '%'; }
         $('.val', el).textContent = label;
+        const od = $('.od', el), s = m.sides[i];
+        od.hidden = !!m.assign;
+        if (s && !m.assign) { $('i', od).style.height = s.od + '%'; od.classList.toggle('full', s.od >= E.RULES.odMax); }
         const on = Math.round(v / 4), crit = !(i === 1 && m.assign) && v >= 80;
         $$('.track i', el).forEach((seg, k) => { seg.classList.toggle('on', k < on); seg.classList.toggle('crit', k < on && crit); });
       });
+    }
+    function renderTimer() {
+      const m = G.m, t = $('#g-timer'), sec = m.left == null ? 0 : Math.ceil(m.left / 1000);
+      t.hidden = m.left == null;
+      const txt = String(sec).padStart(2, '0');
+      if (t.textContent !== txt) t.textContent = txt;
+      t.classList.toggle('low', m.left != null && sec <= 10 && m.state === 'play');
+      $('#g-super').hidden = !coarse || !!m.assign || G.over || m.sides[0].od < E.RULES.odMax;
     }
     const clock = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -267,7 +285,10 @@
             break;
           case 'combo': FX.cutin(panes[i], ev.n, CHAIN[Math.min(ev.n, CHAIN.length - 1)], accent(i), G.cfg[i] ? art.url(G.cfg[i].char, 'head') : '');
             if (audio.fx.combo) audio.fx.combo(ev.n); break;
-          case 'hit': if (ev.why === 'jobs') { FX.shake(meters[i], 3, 120); break; }
+          case 'overdrive': if (human) { const b = meters[0].getBoundingClientRect(); FX.float(b.left + b.width / 2, b.bottom - 40, 'SUPER READY', 'clean'); audio.fx.go(); } break;
+          case 'special': superMove(i, ev); break;
+          case 'hit': if (ev.why === 'special') break; // superMove lands it
+            if (ev.why === 'jobs') { FX.shake(meters[i], 3, 120); break; }
             if (ev.why === 'jitter' || ev.why === 'blocked') { struck(i, ev.amount, ev.why); break; }
             volley(1 - i, i, ev.why, () => struck(i, ev.amount, ev.why)); break;
           case 'timed': volley(1 - i, i, ev.kind, () => { play(i, 'ohno'); tilt(i); FX.shake(panes[i], 10, 420); }); break;
@@ -280,6 +301,37 @@
         }
       }
       dirty.forEach((k) => G.m.sides[k] && renderPane(k));
+      renderTimer();
+    }
+    /* The special: a super flash freezes the round for a beat, the pose slams in from the attacker's side with speed
+       lines and the move's name, then a heavy mixed volley lands with a big number (js/adapters/fx.js draws it). */
+    const SUPER_VOLLEY = [['stream', 18], ['fan', 12], ['spiral', 14], ['wave', 12]];
+    function superMove(i, ev) {
+      const to = 1 - i, phone = !seen(panes[to]) || !seen(panes[i]);
+      const left = phone ? i === 0 : (panes[i].getBoundingClientRect().left < panes[to].getBoundingClientRect().left);
+      const c = G.cfg[i], ac = art.accent ? art.accent(c.char, c.alt) : accent(i); // the colour alt's accent outlines the pose
+      if (!reduced()) G.freeze = performance.now() + 250;
+      if (audio.fx.special) audio.fx.special(); else if (audio.fx.combo) audio.fx.combo(6);
+      FX.special({ from: left ? 'left' : 'right', name: ev.name, accent: ac, pose: G.pose[i],
+        flip: left === (CHARS[c.char].facing === 'left'), who: CHARS[c.char].name });
+      const b = meters[i].getBoundingClientRect(); FX.float(b.left + b.width / 2, b.top + b.height * .5, '−' + ev.clear, 'cool');
+      const land = () => {
+        if (!G) return;
+        struck(to, ev.amount, 'special'); FX.shake($('#arena'), 22, 700);
+        const t = (seen(panes[to]) ? panes[to] : meters[to]).getBoundingClientRect();
+        FX.float(t.left + t.width / 2, t.top + t.height * .42, '+' + Math.round(ev.amount), 'superdmg');
+        FX.ring(t.left + t.width / 2, t.top + t.height / 2, ac, 300, .7);
+      };
+      if (reduced()) { setTimeout(land, 300); return; }
+      setTimeout(() => {
+        if (!G) return;
+        let first = true;
+        SUPER_VOLLEY.forEach(([pat, n], k) => setTimeout(() => {
+          if (!G) return;
+          if (audio.fx.shot) audio.fx.shot();
+          FX.volley(anchor(i), seen(panes[to]) ? panes[to] : meters[to], pat, k % 2 ? '#fff' : ac, n, () => { if (first) { first = false; land(); } });
+        }, k * 90));
+      }, 620);
     }
     function hitCount(i) {
       const p = panes[i]; let el = $('.hits', p);
@@ -295,7 +347,7 @@
       if (!G || dom.screen !== 'game') { running = false; return; }
       if (!G.m) { requestAnimationFrame(loop); return; } // a dialogue before the match
       const dt = Math.min(100, now - G.last); G.last = now;
-      if (!G.paused && !G.over) {
+      if (!G.paused && !G.over && now >= G.freeze) { // a special's super flash holds the round still for a beat
         E.tick(G.m, dt);
         if (G.m.state === 'countdown') {
           const n = Math.ceil((E.RULES.countdownMs - G.m.t) / 1000);
@@ -305,7 +357,7 @@
         audio.tension = Math.max(0, (G.m.sides[0].load - 50) / 50);
       }
       animate(dt);
-      if (!G.over) { renderMeters(); renderBadges(); if (G.m.assign && (now | 0) % 4 < 2) renderBrief(); }
+      if (!G.over) { renderMeters(); renderTimer(); renderBadges(); if (G.m.assign && (now | 0) % 4 < 2) renderBrief(); }
       requestAnimationFrame(loop);
     }
     function countdown(n) {
@@ -319,11 +371,13 @@
     const kb = $('#kb');
     let repeatFlag = false, prevVal = '';
     function focusKb() { if (dom.screen === 'game' && !modalOpen()) { kb.focus({ preventScroll: true }); } }
+    function fireSuper() { if (!G || G.paused || G.over || modalOpen()) return; audio.init(); if (E.special(G.m, 0)) drain(); }
     function press(k) { if (!G || G.paused || G.over || modalOpen()) return; audio.init(); E.key(G.m, 0, k, repeatFlag); drain(); }
     kb.addEventListener('keydown', (e) => {
       repeatFlag = e.repeat;
       if (e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
       if (G && G.over && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) continueAfter(); return; }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!e.repeat) fireSuper(); return; }
       if (e.key === 'Tab') { e.preventDefault(); press('Tab'); return; }
       if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat || true) press('Enter'); return; }
       if (e.key === 'Backspace') { e.preventDefault(); return; } // the caret never moves back
@@ -341,6 +395,8 @@
     kb.addEventListener('blur', () => setTimeout(() => { if (dom.screen === 'game' && !modalOpen() && G && !G.paused && !coarse) focusKb(); }, 0));
     $('#arena').addEventListener('pointerdown', () => setTimeout(focusKb, 0));
     $('#s-game').addEventListener('click', (e) => { if (G && G.over && !e.target.closest('.btn')) continueAfter(); else focusKb(); });
+    $('#g-super').addEventListener('pointerdown', (e) => e.preventDefault()); // keep the soft keyboard up
+    $('#g-super').onclick = (e) => { e.stopPropagation(); fireSuper(); focusKb(); };
     $('#g-pause').onclick = (e) => { e.stopPropagation(); togglePause(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden && G && dom.screen === 'game' && !G.over && !G.paused) togglePause(); });
 
@@ -367,7 +423,7 @@
 
     function roundOver(r) {
       G.over = true; G.result = r; logMatch(r);
-      renderMeters(); renderBadges();
+      renderMeters(); renderBadges(); renderTimer();
       panes.forEach((p) => p.classList.remove('jitter'));
       const m = G.m;
       if (m.mode === 'assignment') {
@@ -388,7 +444,7 @@
       });
       if (r.winner === 1 && !matchMedia('(max-width: 860px)').matches) $('#arena').classList.add('swap'); // the survivor moves to the left half
       if (r.winner === 0) audio.fx.win();
-      $('#g-mode').textContent = (r.winner == null ? 'DOUBLE CRASH · DRAW' : 'ROUND OVER') + ` · ${G.wins[0]}–${G.wins[1]}`;
+      $('#g-mode').textContent = (r.reason === 'time' ? (r.winner == null ? 'TIME · DRAW' : 'TIME') : r.winner == null ? 'DOUBLE CRASH · DRAW' : 'ROUND OVER') + ` · ${G.wins[0]}–${G.wins[1]}`;
       if (matchDone && G.kind === 'level' && G.wins[0] >= 2) {
         const ch = CHAPTERS[G.chapter]; P.done[ch.id] = 10; P.unlocked = Math.max(P.unlocked, Math.min(7, G.chapter + 2)); if (G.chapter === 6) P.unlocked = 8; saveP();
       }
@@ -404,6 +460,9 @@
       const crashOf = (k) => `<img class="crash" src="${art.url(G.cfg[k].char, 'crash')}" alt="${esc(CHARS[G.cfg[k].char].crash)}">`;
       if (G.m.mode === 'assignment') {
         html = `<h2>${esc(title)}</h2>${won ? '' : s.crashed ? crashOf(0) : ''}<div class="stats">${esc(statLine(s))}</div>`;
+      } else if (G.m.result.reason === 'time') { // nobody crashed: the clock decided it on load
+        const tag = `<div class="timeup">TIME</div>`;
+        html = `${tag}<h2>${won ? esc(title) : G.m.result.winner == null ? 'Draw' : 'Higher load'}</h2><div class="stats">${esc(statLine(s))}</div>`;
       } else if (won) {
         html = `<h2>${esc(title)}</h2>${phone && i === 0 ? crashOf(1) : ''}<div class="stats">${esc(statLine(s))}</div>`;
       } else if (G.m.result.winner == null) {

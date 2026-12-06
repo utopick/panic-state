@@ -22,3 +22,38 @@
 @keyframes pop { 0% { scale: 1.6; } 100% { scale: 1; } }
 .rm .cutin .band { animation: none; } .rm .fxfloat { animation: none; } .rm .hits.pop b { animation: none; }
 @media (max-width: 760px) { .cutin b { font-size: 2.4rem; } .cutin em { font-size: 1.2rem; } .cutin .face { height: 52px; width: 52px; } .hits b { font-size: 1.8rem; } .fxfloat { font-size: 1.1rem; } }
+/* the special (fx.special): veil, speed lines, the pose slamming in and the slanted name banner, ~1.4 s.
+   It sits under the bullet canvas (z 60) so the volley flies over it. */
+.spfx { position: fixed; inset: 0; z-index: 59; pointer-events: none; overflow: hidden; --dir: 1; }
+.spfx.from-right { --dir: -1; }
+.spfx .sveil { position: absolute; inset: 0; background: #000; animation: sveil 1.45s linear forwards; }
+@keyframes sveil { 0% { background: #fff; opacity: .95; } 6% { background: color-mix(in srgb, var(--ac) 40%, #fff); opacity: .9; } 14% { background: #04070a; opacity: .82; }
+  75% { background: #04070a; opacity: .72; } 100% { background: #04070a; opacity: 0; } }
+.spfx .slines { position: absolute; inset: -20% -40%; opacity: 0; rotate: calc(var(--dir) * -14deg);
+  background: repeating-linear-gradient(0deg, transparent 0 22px, color-mix(in srgb, var(--ac) 75%, transparent) 22px 25px, transparent 25px 61px, rgba(255, 255, 255, .55) 61px 62px, transparent 62px 97px),
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--ac) 22%, transparent) 50%, transparent);
+  animation: slines 1.45s linear forwards; }
+@keyframes slines { 0% { opacity: 0; translate: calc(var(--dir) * -30%) 0; } 10% { opacity: 1; } 78% { opacity: .9; } 100% { opacity: 0; translate: calc(var(--dir) * 30%) 0; } }
+.spfx .spose { position: absolute; bottom: -52vh; height: 160vh; aspect-ratio: 1; left: -16vw;
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(4px 0 0 var(--ac)) drop-shadow(-4px 0 0 var(--ac)) drop-shadow(0 4px 0 var(--ac)) drop-shadow(0 0 26px var(--ac));
+  animation: spose 1.45s cubic-bezier(.15, .9, .25, 1) forwards; }
+.spfx.from-right .spose { left: auto; right: -16vw; }
+.spfx .spose img { display: block; height: 100%; width: 100%; object-fit: contain; }
+.spfx .spose.flip img { transform: scaleX(-1); }
+@keyframes spose { 0% { translate: calc(var(--dir) * -110%) 0; scale: 1.25; opacity: 0; } 4% { opacity: 1; } 20% { translate: calc(var(--dir) * 6%) 0; scale: 1; }
+  30% { translate: 0 0; } 76% { translate: calc(var(--dir) * 4%) 0; opacity: 1; } 100% { translate: calc(var(--dir) * 26%) 0; opacity: 0; } }
+.spfx .sband { position: absolute; top: 34%; left: -10vw; right: -10vw; display: flex; flex-direction: column; padding: 10px 0 14px; transform: rotate(calc(var(--dir) * -7deg)) skewX(-14deg);
+  align-items: flex-end; padding-right: 18vw;
+  background: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); border-top: 5px solid var(--ac); border-bottom: 5px solid var(--ac);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--ac) 50%, transparent); animation: sband 1.45s cubic-bezier(.2, .9, .2, 1) forwards; }
+.spfx.from-right .sband { align-items: flex-start; padding-right: 0; padding-left: 18vw; }
+.spfx .sband b { font: 900 italic min(7.5rem, calc(85vw / var(--n)))/1 var(--sans); color: #fff; letter-spacing: .01em; white-space: nowrap;
+  text-shadow: 4px 4px 0 var(--ac), 8px 8px 0 #000; }
+.spfx .sband small { font: 900 .95rem var(--mono); letter-spacing: .35em; color: #000; background: var(--ac); padding: 2px 12px; margin-bottom: 6px; }
+@keyframes sband { 0% { translate: calc(var(--dir) * 100%) 0; opacity: 0; } 8% { opacity: 1; } 22% { translate: calc(var(--dir) * -2%) 0; } 30% { translate: 0 0; }
+  80% { translate: calc(var(--dir) * -3%) 0; opacity: 1; } 100% { translate: calc(var(--dir) * -60%) 0; opacity: 0; } }
+.spfx.still .sband { animation: none; background: rgba(0, 0, 0, .85); }
+@media (max-width: 760px) { .spfx .spose { height: 125vh; bottom: -42vh; left: -45vh; } .spfx.from-right .spose { left: auto; right: -45vh; }
+  .spfx .sband { top: 9%; padding-right: 16vw; } .spfx.from-right .sband { padding-left: 16vw; }
+  .spfx .sband b { font-size: min(3.2rem, calc(112vw / var(--n))); } .spfx .sband small { font-size: .7rem; letter-spacing: .25em; } }
+.fxfloat.superdmg { color: #fff; font-size: 3.6rem; font-style: italic; text-shadow: 0 0 18px #ffd36b, 0 0 30px #ff7a2f, 4px 4px 0 #000; }

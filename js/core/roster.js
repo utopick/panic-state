@@ -1,22 +1,35 @@
 /* Panic State roster: characters, languages, campaign chapters, boss typists, assignment levels and the tables the
    settings pick from. Pure data with no DOM, so the page and node can both load it (module.exports or PS.roster).
+   special is the name shouted when the character's Overdrive special fires (js/core/engine.js special()).
    Art paths are not here: js/adapters/art.js turns a look id from look() into files. */
 (function (root) {
   'use strict';
   const CHARS = {
-    mina:  { name: 'Mina', os: 'Linux', facing: 'right', lang: 'python', crash: 'KERNEL PANIC', accent: '#41E0BC' },
-    rafa:  { name: 'Rafa', os: 'AmigaOS', facing: 'left', lang: 'c', crash: 'GURU MEDITATION', accent: '#F58C49', rhythm: 'uneven' },
-    vale:  { name: 'Dr. Vale', os: 'Windows', facing: 'right', lang: 'python', crash: 'BLUE SCREEN', accent: '#639BFF' },
-    iris:  { name: 'Iris', os: 'macOS', facing: 'right', lang: 'javascript', crash: 'SYSTEM RESTART', accent: '#FA6BA9', rhythm: 'bursts' },
-    morgan:{ name: 'Morgan', os: 'Solaris', facing: 'right', lang: 'java', crash: 'SYSTEM PANIC', accent: '#E7BD52' },
-    noor:  { name: 'Noor', os: 'OpenBSD', facing: 'right', lang: 'go', crash: 'KERNEL PANIC', accent: '#AF8AFF', rhythm: 'uneven' },
-    halcyon:{ name: 'HALCYON', os: 'Research OS', facing: 'right', lang: 'rust', crash: 'WATCHDOG HALT', accent: '#C5EA6B' },
-    alma:  { name: 'Alma', os: 'Haiku', facing: 'right', lang: 'c', crash: 'KERNEL DEBUGGER', accent: '#FF706A' },
-    dev:   { name: 'Dev', os: 'FreeBSD', facing: 'right', lang: 'go', crash: 'KERNEL TRAP', accent: '#59C9F0' },
-    mei:   { name: 'Mei', os: 'BeOS', facing: 'right', lang: 'javascript', crash: 'KERNEL DEBUG LAND', accent: '#8FE0A2' },
-    shopkeeper: { name: 'Shopkeeper', os: 'DOS', facing: 'right', lang: 'c', crash: 'SYSTEM HALTED', accent: '#D0A9ED' },
+    mina:  { name: 'Mina', os: 'Linux', facing: 'right', lang: 'python', crash: 'KERNEL PANIC', special: 'SUDO RM -RF', accent: '#41E0BC' },
+    rafa:  { name: 'Rafa', os: 'AmigaOS', facing: 'left', lang: 'c', crash: 'GURU MEDITATION', special: 'GURU MEDITATION', accent: '#F58C49', rhythm: 'uneven', skin: [16, 40, .2, .75, .36, .9] },
+    vale:  { name: 'Dr. Vale', os: 'Windows', facing: 'right', lang: 'python', crash: 'BLUE SCREEN', special: 'BLUE SCREEN OF DOOM', accent: '#639BFF' },
+    iris:  { name: 'Iris', os: 'macOS', facing: 'right', lang: 'javascript', crash: 'SYSTEM RESTART', special: 'COMMAND+Q', accent: '#FA6BA9', rhythm: 'bursts' },
+    morgan:{ name: 'Morgan', os: 'Solaris', facing: 'right', lang: 'java', crash: 'SYSTEM PANIC', special: 'CORE DUMP', accent: '#E7BD52', skin: [8, 28, .12, .5, .12, .6] },
+    noor:  { name: 'Noor', os: 'OpenBSD', facing: 'right', lang: 'go', crash: 'KERNEL PANIC', special: 'PUFFY BARRAGE', accent: '#AF8AFF', rhythm: 'uneven' },
+    halcyon:{ name: 'HALCYON', os: 'Research OS', facing: 'right', lang: 'rust', crash: 'WATCHDOG HALT', special: 'ROOT ACCESS', accent: '#C5EA6B' },
+    alma:  { name: 'Alma', os: 'Haiku', facing: 'right', lang: 'c', crash: 'KERNEL DEBUGGER', special: 'FATAL HAIKU', accent: '#FF706A', skin: [12, 45, .12, .75, .18, .88] },
+    dev:   { name: 'Dev', os: 'FreeBSD', facing: 'right', lang: 'go', crash: 'KERNEL TRAP', special: 'FORK BOMB', accent: '#59C9F0' },
+    mei:   { name: 'Mei', os: 'BeOS', facing: 'right', lang: 'javascript', crash: 'KERNEL DEBUG LAND', special: 'BEBOX BLITZ', accent: '#8FE0A2' },
+    shopkeeper: { name: 'Shopkeeper', os: 'DOS', facing: 'right', lang: 'c', crash: 'SYSTEM HALTED', special: 'FORMAT C:', accent: '#D0A9ED' },
   };
   const ROSTER = Object.keys(CHARS);
+  // Colour alts, Street Fighter 2 style: 0 is the drawn art. js/adapters/art.js recolours the clothing and hair (not skin or
+  // greys) by turning the hue by `shift` degrees, multiplying the saturation by `sat` and moving midtones by `light` (-1..1).
+  // The accent (UI and outline colour) is the character's accent put through the same change. A character may set
+  // `skin: [hueFrom, hueTo, satFrom, satTo, lightFrom, lightTo]` when its clothes share the default skin range.
+  const ALTS = [
+    { name: 'Original', shift: 0, sat: 1, light: 0 },
+    { name: 'Inverse', shift: 180, sat: 1, light: 0 },
+    { name: 'Triad', shift: 120, sat: 1.1, light: 0 },
+    { name: 'Counter', shift: 240, sat: 1.1, light: 0 },
+    { name: 'Shadow', shift: 0, sat: .3, light: -.25 },
+    { name: 'Neon', shift: 60, sat: 1.5, light: .2 },
+  ];
   const LANGS = ['python', 'javascript', 'java', 'go', 'c', 'rust'];
   const LNAME = { python: 'Python', javascript: 'JavaScript', java: 'Java', go: 'Go', c: 'C', rust: 'Rust' };
   // look id (art) for a character with an outfit
@@ -71,6 +84,6 @@
   const PRESSURE = { relaxed: { vs: .6, as: .7, label: 'Relaxed' }, standard: { vs: 1, as: 1, label: 'Standard' }, design: { vs: 3, as: 2, label: 'Design draft' } };
   const SKILL = { easy: { m: .75, label: 'Easy' }, normal: { m: 1, label: 'Normal' }, hard: { m: 1.25, label: 'Hard' } };
 
-  const api = { CHARS, ROSTER, LANGS, LNAME, look, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL };
+  const api = { CHARS, ROSTER, ALTS, LANGS, LNAME, look, CHAPTERS, BOSS_AI, LEVELS, PERK_TEXT, PRESSURE, SKILL };
   if (typeof module === 'object' && module.exports) module.exports = api; else (root.PS = root.PS || {}).roster = api;
 })(typeof window !== 'undefined' ? window : globalThis);

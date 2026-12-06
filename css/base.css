@@ -44,6 +44,10 @@ button { font: inherit; color: inherit; }
   background: var(--bg) center / cover no-repeat; }
 .screen > .foot { margin-top: auto; }
 
+/* a crisp coloured edge around transparent character art (select poses, match sprite, cut-ins): set --ol to the colour
+   alt's accent (art.accent(id, alt)); without it the element's --a is used */
+.outline { filter: drop-shadow(2px 0 0 var(--ol, var(--a))) drop-shadow(-2px 0 0 var(--ol, var(--a))) drop-shadow(0 2px 0 var(--ol, var(--a))) drop-shadow(0 -2px 0 var(--ol, var(--a))); }
+
 /* modal */
 .veil { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(2, 6, 8, .6); padding: 18px; }
 .modal { width: min(760px, 100%); max-height: calc(var(--vh) - 36px); overflow: auto; display: grid; gap: 14px; }

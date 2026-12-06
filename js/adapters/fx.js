@@ -102,6 +102,22 @@
     pane.append(d); setTimeout(() => d.remove(), 1100);
   };
 
+  /* The special (super move), Persona-style: a white flash that darkens the screen, diagonal speed lines, the
+     character's full-body pose slamming in huge from their side, and a slanted banner with the move's name.
+     o: {from:'left'|'right', name, who, accent, pose (url), flip}. Lasts ~1.4 s; reduced motion shows the banner only. */
+  fx.special = function (o) {
+    document.querySelectorAll('.spfx').forEach((e) => e.remove());
+    const rm = fx.reduced(), d = document.createElement('div');
+    d.className = `spfx from-${o.from}${rm ? ' still' : ''}`;
+    d.style.setProperty('--ac', o.accent); d.style.setProperty('--n', Math.max(8, o.name.length));
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+    const band = `<div class="sband"><small>${esc(o.who)} · SPECIAL</small><b>${esc(o.name)}</b></div>`;
+    d.innerHTML = rm ? band : `<div class="sveil"></div><div class="slines"></div>${band}<div class="spose${o.flip ? ' flip' : ''}"><img src="${esc(o.pose)}" alt=""></div>`;
+    document.body.append(d);
+    setTimeout(() => d.remove(), rm ? 800 : 1450);
+    return d;
+  };
+
   fx.init = init;
   (window.PS = window.PS || {}).adapters = window.PS.adapters || {};
   window.PS.adapters.fx = fx;

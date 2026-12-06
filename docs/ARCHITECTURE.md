@@ -50,7 +50,7 @@ There is no bundler, so `index.html` loads classic scripts in this order, and ea
 4. `js/ui/dom.js`, `title.js`, `versus.js`, `campaign.js`, `settings.js`, `match.js`
 5. `js/app.js`
 
-The stylesheets load in this order: `css/base.css`, `css/menus.css`, `css/match.css`, `css/fx.css`. Each keeps its phone rules in media queries at its own end, next to the rules they change.
+The stylesheets load in this order: `css/base.css`, `css/menus.css`, `css/match.css`, `css/fx.css`, `css/select.css` (the versus character select and its VS splash), and last `css/anim.css`, which holds the menu animation (the title's logo, glyphs and selector, the screen wipe that `dom.show` starts, and the entrances of campaign, settings and help) and switches all of it off under `body.rm`. Each keeps its phone rules in media queries at its own end, next to the rules they change.
 
 ## The parts
 
@@ -69,7 +69,7 @@ The screens in `js/ui/` each export a function that takes the app object and ret
 - A rule, a number of the balance or an AI typist goes in `js/core/engine.js`, with a test in `tests/engine.test.js`.
 - A character, chapter, level or the text of a language perk goes in `js/core/roster.js` (and new art, see `docs/ART.md`).
 - A function to type goes in `js/core/packs/<language>.js`.
-- A change to a menu goes in its file in `js/ui/` and its look in `css/menus.css`.
+- A change to a menu goes in its file in `js/ui/` and its look in `css/menus.css` (the versus select has its own, `css/select.css`).
 - A change to the match screen goes in `js/ui/match.js` and `css/match.css`, and a new hit effect in `js/adapters/fx.js` and `css/fx.css`.
 - Saved data goes through `js/adapters/storage.js`. Anything read back from storage is vetted there, so old saves keep loading.
 - A synthesized sound or song goes in `js/adapters/audio.js`, and a recorded one only needs a file and a line in `assets/audio/audio.json` (see `docs/AUDIO.md`).

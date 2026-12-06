@@ -127,3 +127,67 @@ test('clean functions in a row chain: +2 per link up to +10, an error breaks it'
   const f = match('c', 'c', ['flood']); typeFn(f, 0); typeFn(f, 0);
   assert.strictEqual(f.sides[1].load, 20 + 16 + 16 + 2, 'the 2nd clean flood carries the chain');
 });
+
+test('round timer: the lower load wins at time, within 0.5 is a draw, crashes come first', () => {
+  const timed = (la, lb) => {
+    const p = packs();
+    const a = E.makeSide({ char: 'mina', langs: ['c'], packs: p, seed: 1 }), b = E.makeSide({ char: 'rafa', langs: ['c'], packs: p, seed: 2 });
+    const m = E.makeMatch({ mode: 'versus', sides: [a, b], rate: 0, timeMs: 1000 });
+    E.tick(m, E.RULES.countdownMs); assert.strictEqual(m.left, 1000, 'the countdown does not eat the clock');
+    a.load = la; b.load = lb; return m;
+  };
+  let m = timed(40, 30); E.tick(m, 999); assert.strictEqual(m.result, null);
+  E.tick(m, 1); assert.deepStrictEqual(m.result, { winner: 1, reason: 'time' });
+  m = timed(30, 40); E.tick(m, 1000); assert.deepStrictEqual(m.result, { winner: 0, reason: 'time' });
+  m = timed(30, 30.4); E.tick(m, 1000); assert.deepStrictEqual(m.result, { winner: null, reason: 'time' });
+  m = timed(30, 99.95); m.rate = 3; E.tick(m, 1000); assert.strictEqual(m.result.reason, 'crash');
+  const p = packs(), s = E.makeSide({ char: 'mina', langs: ['c'], packs: p, seed: 1 });
+  m = E.makeMatch({ mode: 'assignment', sides: [s], rate: 0, timeMs: 1000, assign: { quota: 9, timeMs: null } });
+  assert.strictEqual(m.left, null, 'assignments keep their own clock');
+});
+
+test('overdrive: keys, clean functions, chain links (capped) and hits fill it; full stops it', () => {
+  const R = E.RULES, m = match('c', 'c', ['gc']); const [a, b] = m.sides;
+  typeFn(m, 0); // 11 keys gain (the last Enter completes instead) and a clean function, no chain yet
+  assert.ok(Math.abs(a.od - (11 * R.odKey + R.odClean)) < 1e-9, String(a.od));
+  let before = a.od; typeFn(m, 0);
+  assert.ok(Math.abs(a.od - before - (11 * R.odKey + R.odClean + Math.min(R.odLink * 2, R.odLinkCap))) < 1e-9, 'link 2 adds 8');
+  a.cleanStreak = 9; before = a.od; typeFn(m, 0);
+  assert.ok(Math.abs(a.od - before - (11 * R.odKey + R.odClean + R.odLinkCap)) < 1e-9, 'a long chain is capped');
+  b.od = 0; E.key(m, 0, 'z'); assert.strictEqual(b.od, 0, 'a wrong key gives nothing');
+  const f = match('c', 'c', ['flood']); f.sides[1].od = 0; typeFn(f, 0); assert.strictEqual(f.sides[1].od, R.odHit, 'a hit taken adds 3');
+  a.od = 99.8; E.key(m, 0, E.expected(a)); assert.strictEqual(a.od, R.odMax);
+  assert.strictEqual(m.events.filter((e) => e.type === 'overdrive').length, 1);
+  E.key(m, 0, E.expected(a)); assert.strictEqual(m.events.filter((e) => e.type === 'overdrive').length, 1, 'said once');
+  const p = packs(), s = E.makeSide({ char: 'mina', langs: ['c'], packs: p, seed: 1 });
+  const as = E.makeMatch({ mode: 'assignment', sides: [s], rate: 0, assign: { quota: 9, timeMs: null } });
+  E.tick(as, E.RULES.countdownMs); typeFn(as, 0); assert.strictEqual(s.od, 0, 'no bar in assignments');
+});
+
+test('special: only when full; 25 to the rival, 15 off yourself, clears your jitter and jobs', () => {
+  const m = match('c', 'c', ['flood']); const [a, b] = m.sides;
+  a.od = 99; assert.strictEqual(E.special(m, 0), false); assert.strictEqual(b.load, 20);
+  a.od = 100; a.load = 50; b.load = 30;
+  a.timed = { jitter: { until: m.t + 5000, start: m.t, next: m.t + 1000 } };
+  assert.strictEqual(E.special(m, 0), true);
+  assert.strictEqual(b.load, 55); assert.strictEqual(a.load, 35); assert.strictEqual(a.od, 0); assert.deepStrictEqual(a.timed, {});
+  const ev = m.events.find((e) => e.type === 'special');
+  assert.deepStrictEqual([ev.side, ev.name, ev.amount], [0, 'SPECIAL', 25]);
+  assert.strictEqual(E.special(m, 0), false, 'the bar is empty again');
+  const r = match('c', 'rust', ['flood']); r.sides[1].shield = true; r.sides[0].od = 100;
+  E.special(r, 0); assert.strictEqual(r.sides[1].load, 20 + 25 - 4, 'a Rust shield blunts it'); assert.strictEqual(r.sides[1].shield, false);
+});
+
+test('an AI fires its special a short while after the bar fills', () => {
+  const p = packs();
+  const a = E.makeSide({ char: 'mina', langs: ['c'], packs: p, seed: 1 });
+  const b = E.makeSide({ char: 'vale', langs: ['c'], packs: p, seed: 2, special: 'BLUE SCREEN OF DOOM', ai: { cps: 0.001, err: 0, rhythm: 'steady' } });
+  const m = E.makeMatch({ mode: 'versus', sides: [a, b], rate: 0 });
+  E.tick(m, E.RULES.countdownMs);
+  b.od = 99.9; E.key(m, 1, E.expected(b));
+  assert.ok(b.ai.superAt >= m.t + E.RULES.superDelay[0] && b.ai.superAt <= m.t + E.RULES.superDelay[1]);
+  E.tick(m, E.RULES.superDelay[0] - 50); assert.strictEqual(b.od, 100, 'waits first');
+  E.tick(m, E.RULES.superDelay[1]);
+  const ev = m.events.find((e) => e.type === 'special');
+  assert.ok(ev && ev.side === 1 && ev.name === 'BLUE SCREEN OF DOOM'); assert.strictEqual(b.od, 0); assert.strictEqual(a.load, 45);
+});
