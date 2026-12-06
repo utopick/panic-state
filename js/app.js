@@ -7,7 +7,7 @@
   const storage = PS.adapters.storage(R, dom.coarse);
   const S = storage.settings, P = storage.progress;
   const reduced = () => S.motion === 'on' || (S.motion === 'auto' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  PS.ports.fill({ storage, audio: PS.adapters.audio(S), art: PS.adapters.art, fx: PS.adapters.fx });
+  PS.ports.fill({ storage, audio: PS.adapters.audio(S), art: PS.adapters.art, fx: PS.adapters.fx, runner: PS.adapters.runner() });
   const { audio, art, fx } = PS.ports;
   fx.reduced = reduced; fx.init();
 

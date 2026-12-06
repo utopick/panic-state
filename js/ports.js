@@ -64,6 +64,18 @@
    *   the chain banner.
    */
 
+  /**
+   * @typedef {Object} RunnerPort  Runs a player's code against tests in a sandbox, offline. js/adapters/run/runner.js
+   *   uses a throwaway Worker for JavaScript, Pyodide in a Worker for Python and an x86-64 emulator for asm
+   *   (docs/RUNNERS.md has the rules and the test formats).
+   * @property {function(string, string, Array<Object>, Object=): Promise<Object>} run  run(lang, code, tests, opts):
+   *   lang is 'javascript', 'python' or 'asm'. tests are [{name, call: 'add(2, 3)', want: 5}] or
+   *   [{name, stdin, wantOutput}] for JavaScript and Python, and [{name, regs: {rdi: 5}, mem, want: {rax: 7}}] for asm.
+   *   opts: timeout (ms), maxOutput (characters), onProgress({stage, pct}) while Python loads the first time.
+   *   Resolves to {ok, results: [{name, pass, got, want, error?}], output, error, crash}, where crash is null or
+   *   {kind: 'segfault'|'illegal'|'timeout'|'fpe'|'crash', line, message}. It never rejects.
+   */
+
   // Time is not a port: the engine is ticked by the match loop with requestAnimationFrame deltas, and tests tick it directly.
   const PS = (window.PS = window.PS || {});
   PS.ports = {
@@ -71,10 +83,12 @@
     /** @type {AudioPort} */ audio: null,
     /** @type {ArtPort} */ art: null,
     /** @type {FxPort} */ fx: null,
+    /** @type {RunnerPort} */ runner: null,
     // Called once by js/app.js; refuses an adapter that lacks a method its port promises.
     fill(adapters) {
       const need = { storage: ['saveSettings', 'saveProgress', 'appendLog', 'logText', 'loadDebug', 'saveDebug'], audio: ['init', 'vol', 'music'],
         art: ['url', 'screen', 'scene', 'map', 'expression', 'tinted', 'accent'], fx: ['init', 'spark', 'volley', 'ring', 'float', 'shake', 'cutin'] };
+      need.runner = ['run'];
       for (const [port, methods] of Object.entries(need)) {
         const a = adapters[port];
         const missing = methods.filter((m) => !a || typeof a[m] !== 'function');
