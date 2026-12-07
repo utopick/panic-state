@@ -15,6 +15,9 @@
   for (const n of art.screens) document.documentElement.style.setProperty('--art-' + n, `url("${new URL(art.screen(n), document.baseURI).href}")`);
   dom.$('.logo').src = art.screen('logo');
 
+  const pv = new URLSearchParams(location.search).get('preview');
+  try { if (pv === '1') localStorage.setItem('panic.preview', '1'); if (pv === '0') localStorage.setItem('panic.preview', '0'); } catch {}
+  let preview = false; try { preview = localStorage.getItem('panic.preview') === '1'; } catch {}
   const app = {
     R, E: PS.Engine, PACKS: PS.PACKS, S, P, dom, ports: PS.ports, reduced,
     saveP: () => storage.saveProgress(),
@@ -47,7 +50,11 @@
       next();
       return any;
     },
+    // Beta: the campaign and Learn stay closed until the owner has gone through them. ?preview=1 opens them on this
+    // device (remembered), ?preview=0 closes them again.
+    closed(id) { return (id === 'campaign' || id === 'learn') && !preview; },
     open(id) {
+      if (app.closed(id)) { dom.toast(`${id === 'learn' ? 'Learn mode' : 'The campaign'} is coming soon. Versus is open now.`); return; }
       if (id === 'versus') app.versus.render();
       if (id === 'campaign') app.campaign.render();
       if (id === 'settings') app.settings.render();

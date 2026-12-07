@@ -4,7 +4,7 @@
 
 Panic State is a split-screen typing battle about keeping your machine alive. Your load climbs whenever you stop typing and the machine crashes at 100%, so you type real, readable functions exactly as shown. Every finished function clears some of your load and fires its effect at your rival, such as a packet flood, display jitter or background jobs, and a full Overdrive bar lets you finish with a special move like Mina's SUDO RM -RF.
 
-**Play it in your browser at https://utopick.github.io/panic-state/.** It installs as an app and works offline once loaded.
+**Play it in your browser at https://utopick.github.io/panic-state/.** It installs as an app and works offline once loaded. It is a beta, so for now only Versus is open, while the campaign and Learn mode are still being tested.
 
 <p align="center">
   <img src=".github/readme/match.jpg" width="49%" alt="A versus round: Mina types Python on the left, Rafa types C on the right, with the two load bars between them">

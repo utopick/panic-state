@@ -9,6 +9,8 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8091/'
+BASE = URL
+URL = BASE + '?preview=1'  # the beta closes the campaign and Learn; the preview switch opens them for these checks
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
 profile = tempfile.mkdtemp(prefix='panic-e2e-')
 fails = []
@@ -21,6 +23,22 @@ def driver(w, h, mobile=False):
         o.add_experimental_option('mobileEmulation', {'deviceMetrics': {'width': w, 'height': h, 'pixelRatio': 3, 'touch': True}})
     o.set_capability('goog:loggingPrefs', {'browser': 'ALL'})
     return webdriver.Chrome(options=o)
+
+def beta_closed():
+    d = driver(1601, 900)  # its own profile: the other runs remember the preview switch
+    try:
+        d.get(BASE); time.sleep(1.2)
+        soon = d.execute_script('return [...document.querySelectorAll("[data-go].soon")].map(b => b.dataset.go)')
+        check(sorted(soon) == ['campaign', 'learn'], f'the beta marks Campaign and Learn as coming soon {soon}')
+        d.find_element(By.CSS_SELECTOR, '[data-go=campaign]').click(); time.sleep(.4)
+        check(d.find_element(By.ID, 's-title').is_displayed() and 'coming soon' in d.find_element(By.ID, 'toast').text, 'a closed mode stays on the title and says it is coming soon')
+        ActionChains(d).send_keys('l').perform(); time.sleep(.4)
+        check(d.find_element(By.ID, 's-title').is_displayed(), 'the L key does not open Learn in the beta')
+        d.find_element(By.CSS_SELECTOR, '[data-go=versus]').click(); time.sleep(.6)
+        check(d.find_element(By.ID, 's-versus').is_displayed(), 'Versus stays open')
+    finally:
+        d.quit()
+
 
 def check(cond, msg):
     print(('ok   ' if cond else 'FAIL ') + msg)
@@ -414,6 +432,7 @@ try:
         check(fits('s-lesson') == [True, True, True], f'the phone lesson ({name}) fits without page scrolling ' + str(fits('s-lesson')))
     e = errors(d); check(not e, 'no console errors on phone ' + str(e[:3]))
     d.quit()
+    beta_closed()
 finally:
     shutil.rmtree(profile, ignore_errors=True)
 print('FAILED: %d' % len(fails) if fails else 'all passed')

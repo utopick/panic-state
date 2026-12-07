@@ -325,7 +325,7 @@
       if (!reduced()) G.freeze = performance.now() + 250;
       if (audio.fx.special) audio.fx.special(); else if (audio.fx.combo) audio.fx.combo(6);
       FX.special({ from: left ? 'left' : 'right', name: ev.name, accent: ac, pose: G.pose[i],
-        flip: left === (CHARS[c.char].facing === 'left'), who: CHARS[c.char].name });
+        flip: !left, who: CHARS[c.char].name });
       const b = meters[i].getBoundingClientRect(); FX.float(b.left + b.width / 2, b.top + b.height * .5, '−' + ev.clear, 'cool');
       const land = () => {
         if (!G) return;

@@ -6,7 +6,7 @@ folder deleted at the end."""
 import sys, time, json, shutil, tempfile
 from selenium import webdriver
 
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8146/'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8146/' + '?preview=1'  # Learn is closed in the beta without the preview switch
 profile = tempfile.mkdtemp(prefix='panic-e2e-run-')
 fails = []
 

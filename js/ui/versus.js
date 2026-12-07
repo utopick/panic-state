@@ -75,7 +75,7 @@
         el.style.setProperty('--a', 'var(--muted)');
         if (id === 'random') { pose.style.visibility = 'hidden'; pose.dataset.want = ''; return; }
         // a hidden character: its full-body pose as a black silhouette
-        pose.style.transform = (i === 0) === (CHARS[id].facing === 'left') ? 'scaleX(-1)' : '';
+        pose.style.transform = i === 1 ? 'scaleX(-1)' : ''; // every pose faces right (facing is about the typing sprite only)
         if (pose.dataset.want !== cell) { pose.dataset.want = cell; pose.src = art.url(look(id, outfitOf(cell)), 'pose'); pose.style.visibility = ''; }
         return;
       }
@@ -85,7 +85,7 @@
       $('.sel-lang', el).textContent = LNAME[i === 0 || ph > 0 ? lang[i] : P.vs.l[1]];
       $('.sel-outfit', el).hidden = show !== 'mina'; $('.sel-outfit', el).textContent = ((i === 0 || ph > 0 ? outfit : P.vs.o)[i] === 'academy' ? 'ACADEMY' : 'ORIGINAL');
       $('.sel-alts', el).innerHTML = ALTS.map((A, k) => `<button class="sw${k === a ? ' on' : ''}" data-k="${k}" style="--s:${art.accent(show, k)}" title="${esc(A.name)} (key ${k + 1})">${k + 1}</button>`).join('');
-      pose.style.transform = (i === 0) === (c.facing === 'left') ? 'scaleX(-1)' : '';
+      pose.style.transform = i === 1 ? 'scaleX(-1)' : '';
       const key = lk + '|' + a + '|' + i;
       if (pose.dataset.want === key) return;
       pose.dataset.want = key;
@@ -195,7 +195,7 @@
         const id = P.vs.p[i], el = $$('.vs-half', v)[i], img = $('img', el), c = CHARS[id];
         el.style.setProperty('--a', art.accent(id, P.vs.a[i]));
         $('h2', el).textContent = c.name; $('p', el).textContent = `${c.os} · ${LNAME[P.vs.l[i]]}`;
-        img.style.transform = (i === 0) === (c.facing === 'left') ? 'scaleX(-1)' : '';
+        img.style.transform = i === 1 ? 'scaleX(-1)' : '';
         img.src = $('.sel-pose', sides[i]).src;
       });
       v.hidden = false; root.classList.add('splash'); audio.fx.send();

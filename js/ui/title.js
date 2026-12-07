@@ -7,6 +7,8 @@
     const { $, $$ } = app.dom, audio = app.ports.audio;
     $$('[data-go]').forEach((b) => b.addEventListener('click', () => { audio.init(); audio.fx.ui(); app.open(b.dataset.go); }));
     $('#help-back').onclick = () => app.dom.show('title');
+    // closed modes (app.closed, the beta) stay in the menu, dimmed and marked as coming soon
+    $$('[data-go]').forEach((b) => { if (app.closed(b.dataset.go)) { b.classList.add('soon'); b.dataset.soon = 'COMING SOON'; b.title = 'Coming soon: still being tested'; } });
 
     // the selector bar slides to the focused menu button
     const menu = $('#s-title .menu'), sel = $('.menu-sel', menu);
