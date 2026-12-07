@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 global.window = global;
+const { CHARS } = require('../js/core/roster.js');
 require('../js/adapters/audio.js');
 const root = path.join(__dirname, '..');
 
@@ -17,7 +18,9 @@ test('the audio manifest parses and every name in it is a known song or effect',
   const m = JSON.parse(fs.readFileSync(path.join(root, 'assets/audio/audio.json'), 'utf8'));
   assert.deepStrictEqual(Object.keys(m).sort(), ['music', 'sfx']);
   for (const kind of ['music', 'sfx']) for (const [name, e] of Object.entries(m[kind])) {
-    assert.ok(names[kind].includes(name), `${kind} "${name}" is not a name the game plays`);
+    assert.ok(names.known(kind, name), `${kind} "${name}" is not a name the game plays`);
+    const rival = /^(?:battle|boss)-([a-z]+)$/.exec(name);
+    if (kind === 'music' && rival) assert.ok(CHARS[rival[1]], `music "${name}": ${rival[1]} is not a character`);
     const file = typeof e === 'string' ? e : e.file;
     assert.ok(fs.existsSync(path.join(root, 'assets/audio', file)), `${kind} "${name}": ${file} is missing`);
   }

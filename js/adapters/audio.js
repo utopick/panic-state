@@ -74,10 +74,13 @@
 
     /* ---- recorded files from assets/audio/audio.json; an absent or broken manifest means synth only ---- */
     const FILES = { music: {}, sfx: {} }, bufs = {}, ready = {}, songs = {};
+    // boss-noor -> battle-noor -> boss -> battle: a rival's song if there is one, else the general one
+    const chain = (n) => { const m = /^(battle|boss)-([a-z]+)$/.exec(n || ''); return m ? [n, 'battle-' + m[2], m[1], 'battle'] : [n]; };
+    const fileKey = (n) => chain(n).find((k) => FILES.music[k]);
     const manifest = typeof document === 'undefined' ? Promise.resolve() : fetch('assets/audio/audio.json').then((r) => (r.ok ? r.json() : {})).then((m) => {
       for (const kind of ['music', 'sfx']) for (const [name, e] of Object.entries((m && m[kind]) || {})) {
         const entry = typeof e === 'string' ? { file: e } : e;
-        if (names[kind].includes(name) && entry && typeof entry.file === 'string') FILES[kind][name] = entry;
+        if (known(kind, name) && entry && typeof entry.file === 'string') FILES[kind][name] = entry;
       }
     }).catch(() => {});
     // Decodes a file once; resolves to null if it cannot be fetched or decoded, so the synth takes over.
@@ -211,8 +214,8 @@
       manifest.then(() => cur === name && play(name));
     }
     function play(name) {
-      const entry = FILES.music[name];
-      if (track && (track.name === name || (entry && FILES.music[track.name] && FILES.music[track.name].file === entry.file))) { track.name = name; return; } // same file under another name keeps playing
+      const key = fileKey(name), entry = key && FILES.music[key], was = track && FILES.music[fileKey(track.name)];
+      if (track && (track.name === name || (entry && was && was.file === entry.file))) { track.name = name; return; } // same file under another name keeps playing
       if (track) { track.src.stop(); track = null; }
       if (entry && !(entry.loopStart >= 0) && !(entry.loopEnd > 0)) {
         clearInterval(timer); timer = null; song = null;
@@ -221,7 +224,7 @@
         (songs[entry.file] = songs[entry.file] || fetch('assets/audio/' + entry.file).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
           .then((b) => URL.createObjectURL(b)).catch(() => null)).then((url) => {
           if (cur !== name || (track && track.name === name)) return;
-          if (!url) { delete FILES.music[name]; return play(name); } // the file is missing or broken: use the synth
+          if (!url) { delete FILES.music[key]; return play(name); } // the file is missing or broken: use the synth
           const el = new Audio(url); el.loop = true; el.playbackRate = speed; ctx.createMediaElementSource(el).connect(musFile);
           el.play().catch(() => {});
           track = { name, src: { stop() { el.pause(); el.removeAttribute('src'); el.load(); }, rate(r) { el.playbackRate = r; } } };
@@ -232,7 +235,7 @@
         clearInterval(timer); timer = null; song = null;
         load(entry).then((b) => {
           if (cur !== name || (track && track.name === name)) return;
-          if (!b) { delete FILES.music[name]; return play(name); } // the file is missing or broken: use the synth
+          if (!b) { delete FILES.music[key]; return play(name); } // the file is missing or broken: use the synth
           const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
           if (entry.loopStart >= 0) src.loopStart = entry.loopStart;
           if (entry.loopEnd > 0) src.loopEnd = entry.loopEnd;
@@ -240,7 +243,7 @@
         });
         return;
       }
-      const syn = SONGS[name] || (name === 'select' ? SONGS.menu : null); // 'select' has no synth song of its own
+      const syn = SONGS[name] || (name === 'select' ? SONGS.menu : SONGS[chain(name).find((k) => SONGS[k])]); // 'select' and the rivals' songs have no synth song of their own
       if (song === syn && timer) return;
       clearInterval(timer); timer = null; song = null;
       if (!name || !syn) return;
@@ -362,6 +365,9 @@
     }
     const fx = new Proxy(FX, { get: (o, k) => (...a) => { if (ctx && ctx.state === 'suspended') ctx.resume(); if (!file(k, a)) (o[k] || (() => {}))(...a); } });
     const names = { music: [...Object.keys(SONGS), 'select'], sfx: Object.keys(FX) };
+    // a rival's own song: 'battle-<character id>' (and 'boss-<id>' for their boss duel); each falls back along chain()
+    function known(kind, name) { return names[kind].includes(name) || (kind === 'music' && /^(battle|boss)-[a-z]+$/.test(name)); }
+    names.known = known;
 
     return { init, vol, fx, music, names, set tension(v) { tension = v; },
       // a little faster when a round is nearly decided, like the arcade fighters: songs keep their pitch, recorded loops with loop points shift a little

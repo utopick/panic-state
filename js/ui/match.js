@@ -84,7 +84,7 @@
       G.hits = [0, 0]; panes.forEach((p) => p.querySelectorAll('.hits, .cutin').forEach((e) => e.remove()));
       G.paused = false; G.last = performance.now(); G.over = false; G.stamp = false;
       show('game'); prepPanes(); renderAll(); focusKb();
-      audio.music(G.kind === 'level' && G.level === 10 ? 'boss' : 'battle');
+      audio.music(G.assign ? 'battle' : `${G.kind === 'level' ? 'boss' : 'battle'}-${G.cfg[1].char}`); // the rival's song, like a stage in an arcade fighter
       if (!running) { running = true; requestAnimationFrame(loop); }
     }
 
