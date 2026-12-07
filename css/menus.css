@@ -1,12 +1,12 @@
 /* Panic State menus: title, campaign, settings and help. Screen pictures come from js/adapters/art.js as --art-<name>. */
-.screen[data-bg=arcade] { background-image: linear-gradient(90deg, rgba(5,10,13,.85), rgba(5,10,13,.2) 60%), var(--art-arcade); }
+.screen[data-bg=arcade] { background-image: radial-gradient(ellipse at center, rgba(5,10,13,.82), rgba(5,10,13,.35) 70%), var(--art-arcade); }
 .screen[data-bg=versus] { background-image: linear-gradient(rgba(5,10,13,.35), rgba(5,10,13,.55)), var(--art-versus); }
 .screen[data-bg=academy] { background-image: linear-gradient(90deg, rgba(5,10,13,.7), rgba(5,10,13,.2)), var(--art-academy); }
 
-.title-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6vh; padding-left: 3vw; }
+.title-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6vh; text-align: center; }
 .logo { width: min(720px, 86vw); height: auto; }
 .menu { display: grid; gap: 18px; width: min(400px, 86vw); }
-.beta-note { margin: 0; max-width: min(400px, 86vw); font: .85rem/1.45 var(--mono); color: var(--muted); }
+.beta-note { margin: -2vh 0 0; max-width: min(400px, 86vw); font: .85rem/1.45 var(--mono); color: var(--muted); }
 .beta-note b { color: var(--amber); margin-right: .5em; letter-spacing: .1em; }
 
 /* versus select: css/select.css. The chips are the campaign's character picker. */

@@ -6,7 +6,7 @@
 #s-title { isolation: isolate; background-image: none; }
 /* the art on its own layer, drifting slowly (the gradient matches menus.css [data-bg=arcade]) */
 #s-title::before { content: ""; position: absolute; inset: -4%; z-index: -2; pointer-events: none;
-  background: linear-gradient(90deg, rgba(5,10,13,.85), rgba(5,10,13,.2) 60%), var(--art-arcade) center / cover no-repeat;
+  background: radial-gradient(ellipse at center, rgba(5,10,13,.82), rgba(5,10,13,.35) 70%), var(--art-arcade) center / cover no-repeat;
   animation: ps-drift 38s ease-in-out infinite alternate; }
 @keyframes ps-drift { from { transform: translate3d(-1.5%, .6%, 0) scale(1.02); } to { transform: translate3d(1.5%, -.6%, 0) scale(1.05); } }
 /* scanlines and vignette on top, static */
@@ -15,7 +15,7 @@
     radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.6) 100%); }
 #s-title .glyphs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 
-.logo-fx { position: relative; align-self: flex-start; isolation: isolate; animation: ps-logo-flick 7s 1.4s steps(1) infinite; }
+.logo-fx { position: relative; align-self: center; isolation: isolate; animation: ps-logo-flick 7s 1.4s steps(1) infinite; }
 .logo-fx .logo { display: block; animation: ps-logo-on 1.3s cubic-bezier(.2,.8,.2,1) both; }
 #s-title.seen .logo-fx .logo { animation: ps-logo-in .45s steps(1) both; }
 /* teal glow: a blurred silhouette of the logo, blurred once, only its opacity pulses */
