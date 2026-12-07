@@ -1,38 +1,37 @@
+<p align="center"><img src=".github/readme/banner.jpg" alt="Panic State: the whole cast lined up under the logo, with three hidden fighters as silhouettes"></p>
+
 # Panic State
 
-Panic State is a split-screen typing puzzler about keeping your machine alive. Your machine's load climbs whenever you stop typing and it crashes at 100%, so you keep it alive by typing real, readable functions exactly as shown. Every finished function clears some load and then fires its effect at your rival, such as a packet flood, display jitter or background jobs.
+Panic State is a split-screen typing battle about keeping your machine alive. Your load climbs whenever you stop typing and the machine crashes at 100%, so you type real, readable functions exactly as shown. Every finished function clears some of your load and fires its effect at your rival, such as a packet flood, display jitter or background jobs, and a full Overdrive bar lets you finish with a special move like Mina's SUDO RM -RF.
 
-Play it in the browser at https://utopick.github.io/panic-state/. It installs as an app (PWA) and works offline once loaded.
+**Play it in your browser at https://utopick.github.io/panic-state/.** It installs as an app and works offline once loaded.
+
+<p align="center">
+  <img src=".github/readme/match.jpg" width="49%" alt="A versus round: Mina types Python on the left, Rafa types C on the right, with the two load bars between them">
+  <img src=".github/readme/special.jpg" width="49%" alt="Mina's special move SUDO RM -RF cutting across the screen">
+</p>
+<p align="center">
+  <img src=".github/readme/winner.jpg" width="49%" alt="The end of a round: WINNER typed over Mina, SYSTEM FAILURE and a Guru Meditation over Rafa">
+  <img src=".github/readme/select.jpg" width="49%" alt="The character select screen, with hidden fighters as black silhouettes">
+</p>
 
 ## What is in it
 
-The campaign has seven chapters, each with its own language: Academy (Python), Startup (JavaScript), Corporate (Java), Freelance (Go), Legacy Systems (C), Research Lab (Rust) and Rogue AI, which mixes them all. HALCYON, the Rogue AI boss, drops to x86-64 assembly once its load passes 70%. Levels 1 to 9 of a chapter are assignments where you finish a quota of functions before the deadline, and level 10 is a duel against the chapter's boss. Beating a boss unlocks the next chapter.
+The campaign runs through seven chapters, from the Academy in Python to a Rogue AI that drops to x86-64 assembly when it is cornered. Versus lets you pick any two of twelve fighters and any of eight languages, from plain-English prompts, the easiest to type and the weakest, to assembly, the hardest and the strongest. Learn mode teaches with the same keys, from Nico's lessons for people who have never coded to a full track for each language, and four fighters stay hidden until you earn them there or in the campaign.
 
-Four fighters start out hidden. They wait on the select screen as black silhouettes marked ???, and the cursor on one tells you what unlocks it. Beating HALCYON at the end of the campaign makes HALCYON playable, finishing any language track in Learn mode unlocks Nico, finishing the Shopkeeper's prompting track unlocks the Shopkeeper, and finishing the Functions stage of every language track unlocks Mina's Academy outfit (that one has to wait until every language has its lessons). When one opens, a NEW CHALLENGER card shows them stepping out of the dark. The campaign and Learn mode keep separate progress, and Settings can reset each one on its own, which locks again whoever depended on it.
+<p align="center"><img src=".github/readme/phone.jpg" width="260" alt="A round on a phone: your own side with both load bars at the edges"></p>
 
-Versus lets you pick any two of the twelve characters and any language for each, and play against a computer rival. Rounds are first to two wins. Besides the six campaign languages there are two more you can only pick here. x86-64 assembly is powerful but hard to type, and Prompt, plain English requests to an AI written by Nico, the kid who vibe codes his own games, is the weakest language but by far the fastest to type.
-
-Learn mode teaches with the same caret and keys. Nico's track, "Learn to code from zero", is for people and kids who know nothing yet: Nico learns to code in pseudocode written in plain words, one idea per lesson, and the programs really run. The Shopkeeper's track, "Learn to prompt", teaches how to ask an AI for code and how to check what comes back, and an offline checker reads your prompts and says what is missing. Each language also gets a track in four stages, from single functions to something bigger, and each stage starts with a short test you can take to skip it. For now Python and JavaScript have their first stage.
-
-On a computer you see both workstations side by side with the two load bars at the seam. On a phone you see only your own side, with your bar on the left and your rival's on the right, and the on-screen keyboard types the code.
+On a phone you see your own side with both load bars at the edges, and the on-screen keyboard types the code.
 
 ## How to play
 
-Type the character under the block caret. Press Tab to cross one step of indentation at the start of a line (on phones this is skipped for you) and Enter at the end of each line. A wrong key leaves the caret where it was and breaks your chain of clean functions, and in Hardcore it also adds load. The help screen in the game explains the effects and how each language changes the rhythm.
-
-The load only rises while you are not typing: correct keys hold it still, and after a pause of a little over a second it starts to climb (wrong keys do not count as typing). In a duel the level, shown as LV next to the clock, goes up by one every 20 seconds and makes that climb faster, like Tetris speeding up, so a round usually ends after two to four minutes and seven to ten functions a side.
-
-Duels against a rival or a boss also have a round clock, five minutes by default (two minutes or off in Settings). If nobody has crashed when it runs out, the machine with the lower load wins the round, and two loads within half a point make a draw. Assignments keep their own deadline instead.
-
-Under each load bar sits a small Overdrive bar. It fills a little with every correct key, more with each clean function and each link of a chain, and a bit whenever you take a hit, so the side that is behind catches up. When it is full it glows, and Ctrl+Enter (Cmd+Enter on a Mac, or the SUPER button on a phone) fires your character's special move, such as Mina's SUDO RM -RF or Dr. Vale's BLUE SCREEN OF DOOM. A special sends 25 load to your rival, clears 15 from your own machine and ends any jitter or jobs running on you, and then the bar starts again from empty. The computer fires its own special shortly after its bar fills.
+Type the character under the block caret, press Tab for each step of indentation and Enter at the end of each line. Wrong keys never move the caret, only break your chain, and in Hardcore they also add load. The load holds still while you type and climbs while you hesitate, faster as the level rises every 20 seconds, so a round lasts a few minutes. Ctrl+Enter fires your special once the Overdrive bar is full. The [guide](docs/GUIDE.md) has every mode and rule in detail, and the game's own help screen explains the effects.
 
 ## Working on it
 
-The game is plain HTML, CSS and JavaScript with no build step and no dependencies. The rules live in `js/core/` and never touch the page, the screens live in `js/ui/`, and the screens reach saved data, sound, pictures and effects only through the ports in `js/ports.js`, which `js/app.js` fills with the adapters in `js/adapters/`. `docs/ARCHITECTURE.md` explains the layout and where each kind of change goes, and `docs/ART.md` explains the art: one folder per character in `assets/characters/`, the size of every picture, the sprite sheet, and how to replace a character or add a new one. `docs/AUDIO.md` explains how a recorded file can replace any synthesized song or sound effect, and `docs/LEARN.md` explains how to write Learn mode lessons. The plans for later are in `docs/ROADMAP.md`.
+The game is plain HTML, CSS and JavaScript with no build step and no dependencies. To try it locally, serve the folder with `python3 -m http.server 8091` and open http://127.0.0.1:8091/. The rules are tested with `node --test tests/` and the whole game with `python tests/e2e.py`, and after adding or changing files, `tools/build-sw.sh` updates the offline cache.
 
-To try it locally, serve the folder (`python3 -m http.server 8091`) and open http://127.0.0.1:8091/. To test, run `node --test tests/` for the rules, the art paths and every Learn lesson, and `python tests/e2e.py` (Selenium and Chrome) for a full run through the menus, a versus round, an assignment, a boss, Learn mode and the phone layout. After you add or change files, run `tools/build-sw.sh` so the offline cache lists them.
-
-The balance values started from the design draft and were then tuned for human players with the simulator in `tools/balance.js` (see `tools/balance.md`). The "Design draft" pressure setting still uses the draft's 3 load per idle second as its base rate.
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the layout and where each kind of change goes. [`docs/ART.md`](docs/ART.md) and [`docs/AUDIO.md`](docs/AUDIO.md) explain how to replace any picture, song or sound, [`docs/LEARN.md`](docs/LEARN.md) explains how to write lessons, [`tools/balance.md`](tools/balance.md) covers the balance simulator, and the plans are in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## License
 
