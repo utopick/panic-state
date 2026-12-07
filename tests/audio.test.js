@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..');
 
 test('the audio manifest parses and every name in it is a known song or effect', () => {
   const names = window.PS.adapters.audio({ music: 50, sfx: 70 }).names;
-  assert.deepStrictEqual(names.music, ['menu', 'battle', 'boss']);
+  assert.deepStrictEqual(names.music, ['menu', 'battle', 'boss', 'select']);
   for (const n of ['key', 'space', 'enter', 'err', 'done', 'send', 'shot', 'hit', 'crash', 'special', 'combo', 'fanfare', 'match-fanfare', 'lose', 'timeup', 'type'])
     assert.ok(names.sfx.includes(n), `effect "${n}" can be swapped by the manifest`);
   const doc = fs.readFileSync(path.join(root, 'docs/AUDIO.md'), 'utf8');

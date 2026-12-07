@@ -73,7 +73,7 @@
     let musFile, track = null; // recorded music: its own gain (tension's filter is for the synth only) and the playing source
 
     /* ---- recorded files from assets/audio/audio.json; an absent or broken manifest means synth only ---- */
-    const FILES = { music: {}, sfx: {} }, bufs = {}, ready = {};
+    const FILES = { music: {}, sfx: {} }, bufs = {}, ready = {}, songs = {};
     const manifest = typeof document === 'undefined' ? Promise.resolve() : fetch('assets/audio/audio.json').then((r) => (r.ok ? r.json() : {})).then((m) => {
       for (const kind of ['music', 'sfx']) for (const [name, e] of Object.entries((m && m[kind]) || {})) {
         const entry = typeof e === 'string' ? { file: e } : e;
@@ -211,8 +211,22 @@
     }
     function play(name) {
       const entry = FILES.music[name];
-      if (track && track.name === name) return;
+      if (track && (track.name === name || (entry && FILES.music[track.name] && FILES.music[track.name].file === entry.file))) { track.name = name; return; } // same file under another name keeps playing
       if (track) { track.src.stop(); track = null; }
+      if (entry && !(entry.loopStart >= 0) && !(entry.loopEnd > 0)) {
+        clearInterval(timer); timer = null; song = null;
+        // a decoded 4-minute song would hold ~80 MB, so plain looping songs stream through a media element instead;
+        // fetched whole into a blob first so the service worker can cache it (media Range requests do not cache)
+        (songs[entry.file] = songs[entry.file] || fetch('assets/audio/' + entry.file).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+          .then((b) => URL.createObjectURL(b)).catch(() => null)).then((url) => {
+          if (cur !== name || (track && track.name === name)) return;
+          if (!url) { delete FILES.music[name]; return play(name); } // the file is missing or broken: use the synth
+          const el = new Audio(url); el.loop = true; ctx.createMediaElementSource(el).connect(musFile);
+          el.play().catch(() => {});
+          track = { name, src: { stop() { el.pause(); el.removeAttribute('src'); el.load(); } } };
+        });
+        return;
+      }
       if (entry) {
         clearInterval(timer); timer = null; song = null;
         load(entry).then((b) => {
@@ -225,10 +239,11 @@
         });
         return;
       }
-      if (song === SONGS[name] && timer) return;
+      const syn = SONGS[name] || (name === 'select' ? SONGS.menu : null); // 'select' has no synth song of its own
+      if (song === syn && timer) return;
       clearInterval(timer); timer = null; song = null;
-      if (!name || !SONGS[name]) return;
-      song = SONGS[name]; step = 0; next = ctx.currentTime + .08;
+      if (!name || !syn) return;
+      song = syn; step = 0; next = ctx.currentTime + .08;
       echo.delayTime.setValueAtTime(3 * 60 / song.bpm / 4, ctx.currentTime); // dotted eighth
       timer = setInterval(() => {
         if (ctx.state !== 'running') return;
@@ -345,7 +360,7 @@
       src.connect(sfx); src.start(); return true;
     }
     const fx = new Proxy(FX, { get: (o, k) => (...a) => { if (ctx && ctx.state === 'suspended') ctx.resume(); if (!file(k, a)) (o[k] || (() => {}))(...a); } });
-    const names = { music: Object.keys(SONGS), sfx: Object.keys(FX) };
+    const names = { music: [...Object.keys(SONGS), 'select'], sfx: Object.keys(FX) };
 
     return { init, vol, fx, music, names, set tension(v) { tension = v; }, get ctx() { return ctx; } };
   };

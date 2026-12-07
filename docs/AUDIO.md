@@ -33,6 +33,11 @@ Names the game does not know are ignored, and `node --test tests/` fails if the 
 | `menu` | on the title, versus select, campaign, settings and help screens |
 | `battle` | during versus rounds and campaign assignments |
 | `boss` | during a chapter's boss duel (level 10) |
+| `select` | on the versus character select; without a file it plays the `menu` song |
+
+Today `menu` plays `TITLE_SCREEN_…`, `select` plays `VS_SCREEN_…`, and `battle` and `boss` both play `MINA_BATTLE_…` until more battle songs exist. `CREDITS_…` is in the folder for a credits screen the game does not have yet. Recorded files are named `PURPOSE_Song name.mp3`. The originals live in `resources/audio-src/` (not in git), and the copies in `assets/audio/music/` are 160 kbps MP3s made with `ffmpeg -i in.mp3 -b:a 160k -ar 44100 -map_metadata -1 out.mp3`, about 4 MB each.
+
+A song without `loopStart` and `loopEnd` streams through an audio element instead of being decoded whole, because a decoded four-minute song would hold about 80 MB of memory on a phone. Songs are not part of the offline download when the game installs: each one is fetched the first time it plays and kept for offline play from then on, so run `tools/build-sw.sh` after adding or replacing one.
 
 ## Sound effects
 

@@ -1,1 +1,9 @@
-{"music": {}, "sfx": {}}
+{
+  "music": {
+    "menu": "music/TITLE_SCREEN_Neon rain on a broken screen.mp3",
+    "select": "music/VS_SCREEN_接続完了 闇にダイブ.mp3",
+    "battle": "music/MINA_BATTLE_Neon rain on the window glass.mp3",
+    "boss": "music/MINA_BATTLE_Neon rain on the window glass.mp3"
+  },
+  "sfx": {}
+}

@@ -59,8 +59,10 @@
   app.debug = PS.ui.debug(app); // hidden balance menu (Ctrl+Shift+D, F9 or ?debug=1)
 
   // browsers only start audio after a user gesture
-  const firstGesture = () => { audio.init(); if (dom.screen !== 'game') audio.music('menu'); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
+  const firstGesture = () => { audio.init(); if (dom.screen !== 'game') audio.music(dom.screen === 'versus' ? 'select' : 'menu'); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
   addEventListener('pointerdown', firstGesture); addEventListener('keydown', firstGesture);
+  // the versus select has its own song; every other menu screen plays 'menu' (matches pick their own)
+  document.addEventListener('ps:screen', (e) => { if (audio.ctx && e.detail !== 'game') audio.music(e.detail === 'versus' ? 'select' : 'menu'); });
 
   app.applySettings(); app.match.vh(); dom.show('title');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
