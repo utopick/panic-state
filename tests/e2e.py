@@ -107,6 +107,16 @@ try:
     secs = lambda t: sum(int(x) * 60 ** i for i, x in enumerate(reversed(t.split(':'))))  # 4:58 or 59
     check(d.find_element(By.ID, 'g-timer').is_displayed() and secs(t1) < secs(t0) <= 300, f'the round timer shows and counts down ({t0} -> {t1})')
     check(d.find_element(By.ID, 'g-level').text.startswith('LV '), 'the pressure level shows next to the timer')
+    # Escape pauses even when the typing box has lost focus (it used to do nothing right after a match started)
+    d.execute_script('const kb = document.getElementById("kb"), f = kb.focus; kb.focus = () => {}; kb.blur(); setTimeout(() => (kb.focus = f), 50)')  # focus stays off the box
+    ActionChains(d).send_keys(Keys.ESCAPE).perform(); time.sleep(.3)
+    check(d.execute_script('return window.__panic.G.paused') and d.find_element(By.ID, 'p-res').is_displayed(), 'Escape pauses when the typing box does not have focus')
+    ActionChains(d).send_keys(Keys.ESCAPE).perform(); time.sleep(.3)
+    check(not d.execute_script('return window.__panic.G.paused') and d.execute_script('return document.activeElement.id') == 'kb', 'Escape again resumes and the typing box has focus')
+    ActionChains(d).send_keys(Keys.ESCAPE).perform(); time.sleep(.3)  # with the box focused, the same key must not also close the menu
+    check(d.execute_script('return window.__panic.G.paused'), 'Escape from the typing box pauses and stays paused')
+    ActionChains(d).send_keys(Keys.ESCAPE).perform(); time.sleep(.3)
+    check(not d.execute_script('return window.__panic.G.paused'), 'and Escape resumes')
     d.execute_script('window.__sp = []; const F = PS.ports.fx, f = F.special; F.special = function (o) { window.__sp.push(o.name); return f.apply(this, arguments); };'
                      'const G = window.__panic.G; G.m.sides[0].load = 20; G.m.sides[1].load = 20; G.m.sides[0].od = 50; G.m.sides[1].od = 0')
     kb = d.find_element(By.ID, 'kb')

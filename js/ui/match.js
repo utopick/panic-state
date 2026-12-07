@@ -387,7 +387,8 @@
     function press(k) { if (!G || G.paused || G.over || modalOpen()) return; audio.init(); E.key(G.m, 0, k, repeatFlag); drain(); }
     kb.addEventListener('keydown', (e) => {
       repeatFlag = e.repeat;
-      if (e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
+      // stopPropagation: the same key must not reach dom.js's menu keys, which would see the new pause menu and close it
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); togglePause(); return; }
       if (G && G.over && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) continueAfter(); return; }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!e.repeat) fireSuper(); return; }
       if (e.key === 'Tab') { e.preventDefault(); press('Tab'); return; }
@@ -395,6 +396,13 @@
       if (e.key === 'Backspace') { e.preventDefault(); return; } // the caret never moves back
     });
     kb.addEventListener('keyup', () => { repeatFlag = false; });
+    // a key pressed while the typing box does not have focus (just after a match starts, after a click elsewhere):
+    // Escape still pauses, and anything else moves focus back so the key lands in the box
+    document.addEventListener('keydown', (e) => {
+      if (dom.screen !== 'game' || modalOpen() || e.target === kb || e.target.closest?.('#dbg')) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); togglePause(); return; }
+      focusKb();
+    }, true); // capture: runs before dom.js's menu keys, so the Escape that closes the pause menu cannot pause again
     // characters arrive through input events so every layout, Shift, AltGr and dead keys work, soft keyboards included
     kb.addEventListener('input', () => {
       const v = kb.value;
