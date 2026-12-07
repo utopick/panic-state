@@ -67,5 +67,5 @@
   app.applySettings(); app.match.vh(); dom.show('title');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const m = app.match; // for the end-to-end test
-  window.__panic = { audioState: () => audio.ctx && audio.ctx.state, E: app.E, get G() { return m.G; }, startLevel: m.startLevel, startVersus: m.startVersus, versus: app.versus, learn: app.learn, P, S, L: storage.learn, unlocks: app.unlocks, celebrate: app.celebrate };
+  window.__panic = { audioState: () => audio.ctx && audio.ctx.state, audioSpeed: () => audio.speed, E: app.E, get G() { return m.G; }, startLevel: m.startLevel, startVersus: m.startVersus, versus: app.versus, learn: app.learn, P, S, L: storage.learn, unlocks: app.unlocks, celebrate: app.celebrate };
 })();

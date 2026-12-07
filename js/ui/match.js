@@ -368,6 +368,10 @@
         drain();
         audio.tension = Math.max(0, (G.m.sides[0].load - 50) / 50);
       }
+      { // the music speeds up a little in the last 20 seconds or when either machine is past 80% load
+        const m = G.m, hot = !G.over && m.state !== 'countdown' && ((m.left != null && m.left <= 20000) || Math.max(...m.sides.map((x) => x.load)) >= 80);
+        audio.speed = hot ? 1.08 : 1;
+      }
       animate(dt);
       if (!G.over) { renderMeters(); renderTimer(); renderBadges(); if (G.m.assign && (now | 0) % 4 < 2) renderBrief(); }
       requestAnimationFrame(loop);

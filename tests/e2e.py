@@ -107,6 +107,10 @@ try:
     secs = lambda t: sum(int(x) * 60 ** i for i, x in enumerate(reversed(t.split(':'))))  # 4:58 or 59
     check(d.find_element(By.ID, 'g-timer').is_displayed() and secs(t1) < secs(t0) <= 300, f'the round timer shows and counts down ({t0} -> {t1})')
     check(d.find_element(By.ID, 'g-level').text.startswith('LV '), 'the pressure level shows next to the timer')
+    d.execute_script('window.__panic.G.m.sides[1].load = 85'); time.sleep(.2)
+    check(d.execute_script('return window.__panic.audioSpeed()') == 1.08, 'the music speeds up when a machine is past 80% load')
+    d.execute_script('window.__panic.G.m.sides[1].load = 20'); time.sleep(.2)
+    check(d.execute_script('return window.__panic.audioSpeed()') == 1, 'and slows back down when the danger passes')
     # Escape pauses even when the typing box has lost focus (it used to do nothing right after a match started)
     d.execute_script('const kb = document.getElementById("kb"), f = kb.focus; kb.focus = () => {}; kb.blur(); setTimeout(() => (kb.focus = f), 50)')  # focus stays off the box
     ActionChains(d).send_keys(Keys.ESCAPE).perform(); time.sleep(.3)

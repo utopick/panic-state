@@ -69,7 +69,7 @@
 
   (window.PS = window.PS || {}).adapters = window.PS.adapters || {};
   window.PS.adapters.audio = function (S) {
-    let ctx, master, comp, sfx, bus, mus, verb, echo, tone, PW, timer = null, song = null, next = 0, step = 0, tension = 0, cur = false;
+    let ctx, master, comp, sfx, bus, mus, verb, echo, tone, PW, timer = null, song = null, next = 0, step = 0, tension = 0, cur = false, speed = 1;
     let musFile, track = null; // recorded music: its own gain (tension's filter is for the synth only) and the playing source
 
     /* ---- recorded files from assets/audio/audio.json; an absent or broken manifest means synth only ---- */
@@ -205,6 +205,7 @@
       if (phrase) for (const [at, n, l] of phrase[bar]) if (at === b) V.lead(t, n + k, l * D * .9, s.duty);
     }
     function music(name) {
+      if (name !== cur && speed !== 1) { speed = 1; if (track && track.src.rate) track.src.rate(1); } // a new song starts at its own tempo (the match sets it again while a round is close)
       cur = name;
       init(); if (!ctx) return;
       manifest.then(() => cur === name && play(name));
@@ -221,9 +222,9 @@
           .then((b) => URL.createObjectURL(b)).catch(() => null)).then((url) => {
           if (cur !== name || (track && track.name === name)) return;
           if (!url) { delete FILES.music[name]; return play(name); } // the file is missing or broken: use the synth
-          const el = new Audio(url); el.loop = true; ctx.createMediaElementSource(el).connect(musFile);
+          const el = new Audio(url); el.loop = true; el.playbackRate = speed; ctx.createMediaElementSource(el).connect(musFile);
           el.play().catch(() => {});
-          track = { name, src: { stop() { el.pause(); el.removeAttribute('src'); el.load(); } } };
+          track = { name, src: { stop() { el.pause(); el.removeAttribute('src'); el.load(); }, rate(r) { el.playbackRate = r; } } };
         });
         return;
       }
@@ -235,7 +236,7 @@
           const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
           if (entry.loopStart >= 0) src.loopStart = entry.loopStart;
           if (entry.loopEnd > 0) src.loopEnd = entry.loopEnd;
-          src.connect(musFile); src.start(); track = { name, src };
+          src.playbackRate.value = speed; src.connect(musFile); src.start(); track = { name, src: { stop: () => src.stop(), rate: (r) => src.playbackRate.setValueAtTime(r, ctx.currentTime) } };
         });
         return;
       }
@@ -247,7 +248,7 @@
       echo.delayTime.setValueAtTime(3 * 60 / song.bpm / 4, ctx.currentTime); // dotted eighth
       timer = setInterval(() => {
         if (ctx.state !== 'running') return;
-        const stepDur = 60 / song.bpm / 4;
+        const stepDur = 60 / song.bpm / 4 / speed;
         if (next < ctx.currentTime - .1) next = ctx.currentTime + .05; // after a suspend, do not replay the missed steps
         tone.frequency.setTargetAtTime(song.soft ? song.cut : song.cut + tension * 8000, ctx.currentTime, .3);
         while (next < ctx.currentTime + .15) { schedule(song, step, next); next += stepDur; step++; }
@@ -362,6 +363,8 @@
     const fx = new Proxy(FX, { get: (o, k) => (...a) => { if (ctx && ctx.state === 'suspended') ctx.resume(); if (!file(k, a)) (o[k] || (() => {}))(...a); } });
     const names = { music: [...Object.keys(SONGS), 'select'], sfx: Object.keys(FX) };
 
-    return { init, vol, fx, music, names, set tension(v) { tension = v; }, get ctx() { return ctx; } };
+    return { init, vol, fx, music, names, set tension(v) { tension = v; },
+      // a little faster when a round is nearly decided, like the arcade fighters: songs keep their pitch, recorded loops with loop points shift a little
+      set speed(v) { if (v === speed) return; speed = v; if (track && track.src.rate) track.src.rate(v); }, get speed() { return speed; }, get ctx() { return ctx; } };
   };
 })();
