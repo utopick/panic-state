@@ -24,9 +24,11 @@
 .hc .code { color: #93aaa6; } .hc .code .ok { color: #fff; font-weight: 600; }
 @keyframes blink { 50% { opacity: .55; } }
 .next { margin-top: 10px; font: .85rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; z-index: 2; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
-/* the typist stands large behind the code; sprites.webp is an 8 x 8 sheet of 344 x 264 cells (docs/ART.md) */
-.sprite { position: absolute !important; bottom: -2%; left: 50%; width: 128%; opacity: .9; aspect-ratio: 344 / 264; transform: translateX(-50%); background-size: 800% 800%; background-repeat: no-repeat; z-index: 1; pointer-events: none; transition: rotate .15s; }
-.sprite.flip { transform: translateX(-50%) scaleX(-1); }
+/* the typist sits behind the code, whole, against the side nearest the meters; sprites.webp is an 8 x 8 sheet of
+   344 x 264 cells (docs/ART.md), so it is capped near twice that size: any bigger and the art goes soft */
+.sprite { position: absolute !important; bottom: 0; right: 0; width: min(100%, 680px); opacity: .9; aspect-ratio: 344 / 264; background-size: 800% 800%; background-repeat: no-repeat; z-index: 1; pointer-events: none; transition: rotate .15s; }
+.pane[data-side="1"] .sprite { right: auto; left: 0; }
+.sprite.flip { transform: scaleX(-1); }
 .sprite.tilt { rotate: -3deg; }
 .pane[data-side="1"] .sprite.tilt { rotate: 3deg; }
 .badges { position: absolute !important; right: 20px; top: 18px; display: grid; gap: 6px; justify-items: end; z-index: 3; }
@@ -143,7 +145,7 @@
   .pane.won .result { padding-top: 16%; }
   .modal .talk { grid-template-columns: 72px 1fr; } .modal .talk img { width: 72px; }
 }
-@media (max-width: 760px) { .sprite { width: 190%; bottom: 0; } }
+@media (max-width: 760px) { .sprite { width: 100%; } }
 /* short screens (soft keyboard open): shrink the typist */
 @media (max-height: 560px) {
   .sprite { width: min(60%, 300px); bottom: 0; opacity: .55; }
