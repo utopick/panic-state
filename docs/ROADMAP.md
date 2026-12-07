@@ -19,3 +19,18 @@ Learn mode is built, and `docs/LEARN.md` explains how to write its lessons. Nico
 
 HALCYON, Nico, the Shopkeeper and Mina's Academy outfit are hidden until an achievement unlocks them, and the rules live in `js/core/unlocks.js`. HALCYON comes from beating the campaign, Nico from any whole language track in Learn, the Shopkeeper from his prompting track, and the Academy outfit from the Functions stage of all seven language tracks. That last one cannot be reached yet, because Java, Go, C, Rust and asm have no lessons, so it opens by itself once those Functions stages are written. Saves from before this change keep their campaign, so HALCYON is open for them, but the Shopkeeper is locked again until his track is done.
 
+
+## To do next
+
+These came from playing the game on 2026-12-07, in no particular order.
+
+- **Story.** The campaign's story and dialogue are placeholders today, so the main story and the conversations around each duel still need writing. The owner writes the story.
+- **Movement on every screen.**
+  - Animate the banners and titles, so screens feel alive instead of static.
+  - Animate the screen backgrounds too, so no screen looks dead.
+- **Punch.**
+  - Add sound effects in more places.
+  - Give numbers and effects more weight. Damage, combos and scores should count up, grow and shake, so the numbers feel like they keep going up, the way they do in Balatro.
+- **Minigames in the middle of a battle.** Short interruptions such as closing pop-up windows, rhythm keystrokes, a stacker, or pressing a key over and over.
+- **Colour alts.** Review them, because some of the alt palettes do not look right.
+- **Characters without keyboards.** Regenerate the character art without the keyboard in their hands, so personalised keyboards can be added later as items.
